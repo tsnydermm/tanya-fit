@@ -1483,6 +1483,57 @@ function finishWorkout() {
 }
 
 // ═══════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
+// CSV FIELD MAP — exact metric names from Oxiline CSV
+// ═══════════════════════════════════════════════════════════════
+const CSV_METRICS = [
+  {key:'Weight (lb)',         label:'Weight',           unit:'lbs', color:'#6be8c5', dir:-1, note:''},
+  {key:'Body Fat %',         label:'Body Fat %',        unit:'%',   color:'#f97b6b', dir:-1, note:''},
+  {key:'Muscle %',           label:'Muscle %',          unit:'%',   color:'#7ba7f9', dir:1,  note:''},
+  {key:'Skeletal Muscle %',  label:'Skeletal Muscle %', unit:'%',   color:'#47c5e8', dir:1,  note:''},
+  {key:'Moisture %',         label:'Body Water %',      unit:'%',   color:'#6be8c5', dir:1,  note:''},
+  {key:'Visceral Fat',       label:'Visceral Fat',      unit:'',    color:'#f97b6b', dir:-1, note:'Target <9'},
+  {key:'Protein %',         label:'Protein %',          unit:'%',   color:'#c5e847', dir:1,  note:''},
+  {key:'Subcutaneous Fat %', label:'Subcutaneous Fat %',unit:'%',   color:'#e8c547', dir:-1, note:''},
+  {key:'Physical Age',       label:'Physical Age',      unit:'',    color:'#c39bd3', dir:-1, note:''},
+  {key:'BMI',                label:'BMI',               unit:'',    color:'#7ba7f9', dir:0,  note:'Not meaningful for athletic build'},
+  {key:'Waist-Hip Ratio',    label:'WHR',               unit:'',    color:'#47c5e8', dir:-1, note:''},
+  {key:'Basal Metabolic Rate',label:'BMR',              unit:'kcal',color:'#6be8c5', dir:1,  note:''},
+  {key:'Bone Mass',          label:'Bone Mass',         unit:'lbs', color:'#c39bd3', dir:1,  note:''},
+];
+
+// Merge CSV and PDF into unified daily rows keyed by metric
+function getMergedMetric(csvKey, pdfKey) {
+  const csv = APP.metricsCSV || [];
+  const pdf = allPDF();
+  // Build map by date, prefer PDF if same date
+  const byDate = {};
+  for (const row of csv) {
+    const v = row[csvKey];
+    if (v != null && !isNaN(v)) byDate[row.date] = { date: row.date, value: parseFloat(v), src: 'csv' };
+  }
+  if (pdfKey) {
+    for (const row of pdf) {
+      const v = row[pdfKey];
+      if (v != null && !isNaN(v)) byDate[row.date] = { date: row.date, value: parseFloat(v), src: 'pdf' };
+    }
+  }
+  return Object.values(byDate).sort((a,b) => a.date.localeCompare(b.date));
+}
+
+// Map CSV keys to PDF keys where they overlap
+const CSV_TO_PDF = {
+  'Weight (lb)':         'weight',
+  'Body Fat %':          'bodyFatPct',
+  'Moisture %':          'bodyWater',
+  'Visceral Fat':        'viscFat',
+  'Protein %':           'protein',
+  'Subcutaneous Fat %':  'subcutFat',
+  'BMI':                 'bmi',
+  'Basal Metabolic Rate':'bmr',
+};
+
+// ═══════════════════════════════════════════════════════════════
 // TRACK TAB
 // ═══════════════════════════════════════════════════════════════
 function renderTrack() {
@@ -1612,114 +1663,137 @@ function showUploadStatus(msg, type) {
 // ═══════════════════════════════════════════════════════════════
 // PROGRESS TAB
 // ═══════════════════════════════════════════════════════════════
+// Which metric is selected in Progress tab
+APP._progressMetric = APP._progressMetric || 'Weight (lb)';
+
 function renderProgress() {
-  const pdf = allPDF();
   const csv = APP.metricsCSV || [];
+  const pdf = allPDF();
+  const totalSessions = Math.max(csv.length, pdf.length);
 
-  // Build sparkline data from PDFs
-  const weights = pdf.map(r=>r.weight);
-  const bfPcts  = pdf.map(r=>r.bodyFatPct);
-  const labels  = pdf.map(r=>r.date.slice(5)); // MM-DD
+  // Summary stats using merged weight + BF data
+  const wData  = getMergedMetric('Weight (lb)', 'weight');
+  const bfData = getMergedMetric('Body Fat %',  'bodyFatPct');
+  const bwData = getMergedMetric('Moisture %',  'bodyWater');
+  const pfData = getMergedMetric('Protein %',   'protein');
 
-  const first = pdf[0], last = pdf[pdf.length-1];
-  const delta = (key) => last && first ? (last[key] - first[key]) : null;
-  const pct   = (key) => first && first[key] ? ((delta(key)/first[key])*100) : null;
-  const arrow = (v, invert=false) => {
-    if (v===null) return '';
-    const pos = invert ? v < 0 : v > 0;
-    return `<span style="color:${pos?'#6be8c5':'#f97b6b'}">${v>0?'↑':'↓'} ${Math.abs(v).toFixed(1)}</span>`;
-  };
+  const firstW = wData[0]?.value, lastW = wData[wData.length-1]?.value;
+  const firstBF = bfData[0]?.value, lastBF = bfData[bfData.length-1]?.value;
 
-  // Regression for weight forecast
-  const wPts = pdf.map(r=>[new Date(r.date).getTime(), r.weight]);
+  // Forecast weight
+  const wPts = wData.map(r=>[new Date(r.date).getTime(), r.value]);
   const wReg = linReg(wPts);
-  const targetDate = '2026-04-03'; // ~4 weeks from now
-  const forecastWeight = wReg ? wReg.predict(new Date(targetDate).getTime()) : null;
+  const targetDate = '2026-04-03';
+  const forecastW = wReg ? wReg.predict(new Date(targetDate).getTime()) : null;
 
-  // Trunk fat trend
-  const trunkPcts = pdf.map(r=>r.trunkFatPct);
+  // PDF-only metrics
+  const trunkData = pdf.map(r=>({date:r.date, value:r.trunkFatPct})).filter(r=>r.value!=null);
+  const legMusData = pdf.map(r=>({date:r.date, value:((r.lLegMusPct||0)+(r.rLegMusPct||0))/2})).filter(r=>r.value>0);
 
-  // Leg muscle trend
-  const legMus = pdf.map(r=>((r.lLegMusPct||0)+(r.rLegMusPct||0))/2);
+  // Selected metric for detail chart
+  const sel = CSV_METRICS.find(m=>m.key===APP._progressMetric) || CSV_METRICS[0];
+  const selData = getMergedMetric(sel.key, CSV_TO_PDF[sel.key]);
+  const selFirst = selData[0]?.value, selLast = selData[selData.length-1]?.value;
+  const selDelta = (selFirst != null && selLast != null) ? selLast - selFirst : null;
+  const selGood = selDelta != null ? (sel.dir === 0 ? null : (sel.dir > 0 ? selDelta > 0 : selDelta < 0)) : null;
+
+  // Metric picker pills — two rows
+  const pills = CSV_METRICS.map(m =>
+    `<button class="chip ${m.key===APP._progressMetric?'active':''}" onclick="selectProgressMetric('${m.key.replace(/'/g,"\\'")}');return false" style="margin:2px">${m.label}</button>`
+  ).join('');
+
+  // All-metrics summary table
+  const summaryRows = CSV_METRICS.map(m => {
+    const d = getMergedMetric(m.key, CSV_TO_PDF[m.key]);
+    const f = d[0]?.value, l = d[d.length-1]?.value;
+    if (f == null || l == null) return '';
+    const delta = l - f;
+    const good = m.dir === 0 ? null : (m.dir > 0 ? delta > 0 : delta < 0);
+    const color = good === null ? 'var(--text2)' : good ? '#6be8c5' : '#f97b6b';
+    const sign = delta > 0 ? '+' : '';
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px">
+      <span style="color:var(--text2)">${m.label}</span>
+      <span>${f.toFixed(1)} → <strong>${l.toFixed(1)}</strong><span style="color:${color};margin-left:6px">${sign}${delta.toFixed(1)}${m.unit}</span></span>
+    </div>`;
+  }).join('');
 
   document.getElementById('screen').innerHTML = `
-    <div class="screen-header"><h1>Progress</h1><div class="sub">Trends from ${pdf.length} sessions</div></div>
+    <div class="screen-header"><h1>Progress</h1><div class="sub">CSV: ${csv.length} sessions · PDF: ${pdf.length} sessions</div></div>
     <div style="padding:16px">
 
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">6-Week Summary</div>
-      <div class="stat-grid" style="margin-bottom:16px">
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">6-Week Overview</div>
+      <div class="stat-grid" style="margin-bottom:12px">
         <div class="stat-box">
-          <div class="val" style="font-size:14px">${delta('weight')?.toFixed(1) || '--'}</div>
-          <div style="font-size:9px;color:#6be8c5">lbs total</div>
+          <div class="val" style="font-size:15px;color:${(lastW-firstW)<0?'#6be8c5':'#f97b6b'}">${firstW!=null&&lastW!=null?(lastW-firstW).toFixed(1):'--'}</div>
+          <div style="font-size:9px;color:var(--text3)">lbs</div>
           <div class="lbl">Weight Δ</div>
         </div>
         <div class="stat-box">
-          <div class="val" style="font-size:14px">${delta('bodyFatPct')?.toFixed(1) || '--'}%</div>
-          <div style="font-size:9px;color:#6be8c5">body fat</div>
+          <div class="val" style="font-size:15px;color:${(lastBF-firstBF)<0?'#6be8c5':'#f97b6b'}">${firstBF!=null&&lastBF!=null?(lastBF-firstBF).toFixed(1):'--'}%</div>
+          <div style="font-size:9px;color:var(--text3)">body fat</div>
           <div class="lbl">BF% Δ</div>
         </div>
         <div class="stat-box">
-          <div class="val" style="font-size:14px;color:#6be8c5">↑${delta('bodyWater')?.toFixed(1) || '--'}%</div>
-          <div style="font-size:9px;color:#6be8c5">body water</div>
-          <div class="lbl">Hydration</div>
+          <div class="val" style="font-size:15px;color:#6be8c5">${lastW?.toFixed(1)||'--'}</div>
+          <div style="font-size:9px;color:var(--text3)">current</div>
+          <div class="lbl">Weight lbs</div>
         </div>
       </div>
 
-      ${forecastWeight ? `<div class="alert-banner alert-gold" style="margin:0 0 14px">
-        📅 At current trend, projected weight by Apr 3: <strong>${forecastWeight.toFixed(1)} lbs</strong>. 
-        ${forecastWeight < 99 ? '⚠️ Below 100 lbs — consider slowing down.' : 'On track.'}
+      ${forecastW != null ? `<div class="alert-banner alert-${forecastW < 99 ? 'red' : 'gold'}" style="margin:0 0 14px">
+        📅 Projected weight by Apr 3: <strong>${forecastW.toFixed(1)} lbs</strong>${forecastW < 99 ? ' — ⚠️ below 100 lbs. Consider slowing down.' : ' — on track.'}
       </div>` : ''}
 
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Weight Trend</div>
-      <div class="chart-area" style="height:80px">
-        <canvas id="spark-weight" class="sparkline" width="320" height="64" style="width:100%;height:64px"></canvas>
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Select Metric to Chart</div>
+      <div style="display:flex;flex-wrap:wrap;margin-bottom:12px">${pills}</div>
+
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+        <div style="font-size:13px;font-weight:500;color:${sel.color}">${sel.label}</div>
+        ${selDelta != null ? `<div style="font-size:11px;color:${selGood===null?'var(--text3)':selGood?'#6be8c5':'#f97b6b'}">${selDelta>0?'+':''}${selDelta.toFixed(2)}${sel.unit} total</div>` : ''}
+      </div>
+      ${sel.note ? `<div style="font-size:10px;color:var(--text3);margin-bottom:6px">${sel.note}</div>` : ''}
+      <div class="chart-area" style="height:90px;margin-bottom:4px">
+        <canvas id="spark-sel" width="320" height="74" style="width:100%;height:74px"></canvas>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--text3);margin-bottom:16px">
+        <span>${selData[0]?.date?.slice(5)||''}</span>
+        <span>${selData.length} readings</span>
+        <span>${selData[selData.length-1]?.date?.slice(5)||''}</span>
       </div>
 
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Body Fat %</div>
-      <div class="chart-area" style="height:80px">
-        <canvas id="spark-bf" class="sparkline" width="320" height="64" style="width:100%;height:64px"></canvas>
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">PDF Metrics</div>
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <div style="flex:1">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px">Trunk Fat % ref</div>
+          <div class="chart-area" style="height:60px"><canvas id="spark-trunk" width="150" height="48" style="width:100%;height:48px"></canvas></div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px">↓ trending — measurement artifact but real improvement</div>
+        </div>
+        <div style="flex:1">
+          <div style="font-size:10px;color:var(--text3);margin-bottom:4px">Leg Muscle % ref</div>
+          <div class="chart-area" style="height:60px"><canvas id="spark-legmus" width="150" height="48" style="width:100%;height:48px"></canvas></div>
+          <div style="font-size:9px;color:var(--text3);margin-top:3px">↑ trending — training working</div>
+        </div>
       </div>
 
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Trunk Fat % Reference</div>
-      <div class="chart-area" style="height:80px">
-        <canvas id="spark-trunk" class="sparkline" width="320" height="64" style="width:100%;height:64px"></canvas>
-      </div>
-      <div style="font-size:10px;color:var(--text3);margin:-8px 0 14px">Trend is real and improving. Absolute elevation is measurement artifact — see Track tab note.</div>
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:6px">All Metrics — First vs Latest</div>
+      <div class="card-sm" style="margin-bottom:12px">${summaryRows}</div>
 
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Leg Muscle % Reference</div>
-      <div class="chart-area" style="height:80px">
-        <canvas id="spark-legmus" class="sparkline" width="320" height="64" style="width:100%;height:64px"></canvas>
-      </div>
-      <div style="font-size:10px;color:var(--text3);margin:-8px 0 14px">Training is working — leg muscle reference trending up.</div>
-
-      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Key Metrics — First vs Latest</div>
-      <div class="card-sm" style="margin-bottom:8px">
-        ${[
-          {label:'Weight', first:first?.weight?.toFixed(1), last:last?.weight?.toFixed(1), unit:'lbs', invert:true},
-          {label:'Body Fat %', first:first?.bodyFatPct?.toFixed(1), last:last?.bodyFatPct?.toFixed(1), unit:'%', invert:true},
-          {label:'Body Water %', first:first?.bodyWater?.toFixed(1), last:last?.bodyWater?.toFixed(1), unit:'%', invert:false},
-          {label:'Protein %', first:first?.protein?.toFixed(1), last:last?.protein?.toFixed(1), unit:'%', invert:false},
-          {label:'Visceral Fat', first:first?.viscFat, last:last?.viscFat, unit:'', invert:true},
-          {label:'BMR', first:first?.bmr, last:last?.bmr, unit:'kcal', invert:false},
-        ].map(m=>`
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
-            <span style="color:var(--text2)">${m.label}</span>
-            <span>${m.first||'--'} → <strong>${m.last||'--'}</strong>${m.unit}</span>
-          </div>`).join('')}
-      </div>
-
-      <div style="font-size:10px;color:var(--text3);line-height:1.6;margin-top:8px">
-        <strong style="color:var(--text2)">Body Score note:</strong> Score dropped ${first?.score||'--'} → ${last?.score||'--'} while most metrics improved. Algorithm penalizes deviation from ~114 lb population average — not relevant to your athletic goals. Ignore.
+      <div style="font-size:10px;color:var(--text3);line-height:1.7">
+        <strong style="color:var(--text2)">Body Score (${pdf[0]?.score||'--'} → ${pdf[pdf.length-1]?.score||'--'}):</strong> Dropped while metrics improved — algorithm penalises distance from ~114 lb population average. Irrelevant to your goals.<br>
+        <strong style="color:var(--text2)">Trunk fat %:</strong> Elevated but decreasing. Artifact of high limb muscle — not visceral fat (visceral = ${pdf[pdf.length-1]?.viscFat||'--'}, well below 9).
       </div>
     </div>`;
 
-  // Draw sparklines after render
   requestAnimationFrame(() => {
-    drawSparkline('spark-weight', weights, '#6be8c5');
-    drawSparkline('spark-bf', bfPcts, '#f97b6b');
-    drawSparkline('spark-trunk', trunkPcts, '#e8c547');
-    drawSparkline('spark-legmus', legMus, '#7ba7f9');
+    drawSparkline('spark-sel', selData.map(r=>r.value), sel.color);
+    drawSparkline('spark-trunk', trunkData.map(r=>r.value), '#e8c547');
+    drawSparkline('spark-legmus', legMusData.map(r=>r.value), '#7ba7f9');
   });
+}
+
+function selectProgressMetric(key) {
+  APP._progressMetric = key;
+  renderProgress();
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1789,7 +1863,7 @@ window.addEventListener('DOMContentLoaded', init);
 
 // Expose globals needed by inline handlers
 Object.assign(window, {
-  setTab, renderTrain, renderTrack, renderProgress, renderHistory,
+  setTab, renderTrain, renderTrack, renderProgress, renderHistory, selectProgressMetric,
   renderSettings, startWorkout, exitWorkout, completeSet, skipRest,
   logEffort, showSubModal, showSubs, swapExercise, toggleRightCue,
   handleCSV, handlePDF, toggleBarbell, toggleInjury,
