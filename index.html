@@ -247,298 +247,736 @@ function allPDF() {
 // EXERCISE LIBRARY
 // muscles: legs, glutes, core, back, chest, arms, shoulders
 // equipment: bodyweight, merach, ephesport, glute_band, barbell, bench, band
-// shoulderSafe: push=false for chest press, rotation=false for rotational
+// wger image search — fetches best match from wger API, caches result
+// ═══════════════════════════════════════════════════════════════
+const _imgCache = {};
+async function fetchWgerImage(searchTerm) {
+  if (_imgCache[searchTerm] !== undefined) return _imgCache[searchTerm];
+  _imgCache[searchTerm] = null; // prevent duplicate fetches
+  try {
+    const res = await fetch(`https://wger.de/api/v2/exercise/search/?term=${encodeURIComponent(searchTerm)}&language=english&format=json`);
+    const data = await res.json();
+    const suggestions = data?.suggestions || [];
+    if (!suggestions.length) return null;
+    // Get first exercise's images
+    const exId = suggestions[0]?.data?.id;
+    if (!exId) return null;
+    const imgRes = await fetch(`https://wger.de/api/v2/exerciseimage/?exercise_base=${exId}&format=json`);
+    const imgData = await imgRes.json();
+    const imgs = imgData?.results || [];
+    const url = imgs[0]?.image || null;
+    _imgCache[searchTerm] = url;
+    return url;
+  } catch { return null; }
+}
+
+function renderExerciseImage(containerId, searchTerm, fallbackHTML) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  fetchWgerImage(searchTerm).then(url => {
+    const cont = document.getElementById(containerId);
+    if (!cont) return;
+    if (url) {
+      cont.innerHTML = `<div style="display:flex;gap:6px;justify-content:center">
+        <img src="${url}" style="height:140px;border-radius:10px;object-fit:cover;background:#1a1d28" onerror="this.parentElement.innerHTML='${fallbackHTML.replace(/'/g,"\\'")}'">
+      </div>`;
+    } else {
+      cont.innerHTML = fallbackHTML;
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// EXERCISE LIBRARY — 44 exercises
+// muscles: legs, glutes, hamstrings, core, back, chest, arms, shoulders
+// equipment: bodyweight, merach, ephesport, glute_band, barbell, bench, band, dumbbell, medball, door_anchor
+// pushSafe: false = avoid if shoulder_push injury
+// rotSafe:  false = avoid if shoulder_rot injury
+// wger: search term for image lookup
 // ═══════════════════════════════════════════════════════════════
 const EXERCISES = {
+  // ── MACHINE ──────────────────────────────────────────────────
+  // ── MACHINE ──────────────────────────────────────────────────
   merach_press: {
-    id:'merach_press', name:'Merach Leg Press + Row', fig:'leg_press',
+    id:'merach_press', name:'Merach Leg Press + Row', wger:'leg press',
     muscles:['legs','back'], equipment:['merach'],
-    sets:4, reps:20, rest:90,
+    sets:4, reps:20, rest:90, category:'Machine',
     tempo:'3s press · 1s hold extended · 3s return',
-    primary:'Quads (leg press). Secondary: lats/rhomboids on the row.',
-    cue:'Drive the platform away with your quads — that\'s the primary work. The row is real but secondary. Pause fully extended, controlled return.',
+    primary:'Quads (leg press primary). Lats and rhomboids on the row pull.',
+    cues:['Sit back in the machine, feet shoulder-width on the platform','Drive the platform away explosively through your quads','At full extension: pull the handles in a rowing motion','Pause 1 second — legs extended, row contracted simultaneously','Return slowly — 3 full counts — control the negative','Feel the quad stretch at the bottom before each rep'],
     rightCue:null, pushSafe:true, rotSafe:true,
-    subs:['rdl_single','squat_barbell','reverse_lunge'],
+    subs:['squat_barbell','reverse_lunge','rdl_single'],
     progressions:[
       {sessions:0, repsLabel:'20', tempoNote:''},
       {sessions:2, repsLabel:'22', tempoNote:'Add 1s pause at full extension'},
-      {sessions:4, repsLabel:'25', tempoNote:'4s eccentric (slow return)'},
-      {sessions:6, repsLabel:'3×8 heavy', tempoNote:'Switch to 3 heavy sets if barbell available'},
+      {sessions:4, repsLabel:'25', tempoNote:'4s eccentric return'},
+      {sessions:8, repsLabel:'3×8 heavy', tempoNote:'Barbell squat upgrade if available'},
     ]
   },
-  rdl_single: {
-    id:'rdl_single', name:'Single-Leg RDL', fig:'single_rdl',
-    muscles:['glutes','legs'], equipment:['bodyweight','glute_band'],
-    sets:3, reps:12, rest:60,
-    tempo:'Controlled hinge · 1s hold · return',
-    primary:'Glutes and hamstrings. Neural retraining — each leg independently.',
-    cue:'Hinge at hip, soft knee on standing leg. Feel the glute and hamstring load — not your lower back. Glute band if helpful.',
-    rightCue:'Start with RIGHT leg. If it feels less stable don\'t compensate — match right\'s capacity.',
-    pushSafe:true, rotSafe:true,
-    subs:['hip_thrust','glute_kickback','rdl_barbell'],
-    progressions:[
-      {sessions:0, repsLabel:'12 each', tempoNote:''},
-      {sessions:2, repsLabel:'14 each', tempoNote:'Add 1s hold at bottom'},
-      {sessions:4, repsLabel:'15 each', tempoNote:'Hold light weight or band resistance'},
-      {sessions:6, repsLabel:'Barbell RDL 3×10', tempoNote:'Upgrade if barbell available'},
-    ]
-  },
-  glute_kickback: {
-    id:'glute_kickback', name:'Glute Band Kickback', fig:'glute_kickback',
-    muscles:['glutes'], equipment:['glute_band'],
-    sets:3, reps:15, rest:45,
-    tempo:'Slow extension · 2s squeeze at top · controlled return',
-    primary:'Glutes — isolated direct stimulus.',
-    cue:'Band under buttocks, face anchor. Extend leg back. Squeeze hard at top — resist the return slowly.',
-    rightCue:'RIGHT side first. Is your right glute firing, or is your lower back compensating? Reduce range if back dominates.',
-    pushSafe:true, rotSafe:true,
-    subs:['hip_thrust','rdl_single'],
-    progressions:[
-      {sessions:0, repsLabel:'15 each', tempoNote:''},
-      {sessions:2, repsLabel:'18 each', tempoNote:'3s squeeze at top'},
-      {sessions:4, repsLabel:'20 each', tempoNote:'Pulse 3× at top of each rep'},
-    ]
-  },
-  hip_thrust: {
-    id:'hip_thrust', name:'Hip Thrust (Ephesport)', fig:'hip_thrust',
-    muscles:['glutes'], equipment:['ephesport'],
-    sets:3, reps:15, rest:60,
-    tempo:'Drive hips up · 2s hold · 3s lower',
-    primary:'Glutes at peak contraction. Most direct glute builder available.',
-    cue:'Upper back on Ephesport, drive hips up until body is a straight line. Squeeze hard at top.',
-    rightCue:'Press through RIGHT glute deliberately — does it match left strength?',
-    pushSafe:true, rotSafe:true,
-    subs:['glute_kickback','rdl_single'],
-    progressions:[
-      {sessions:0, repsLabel:'15', tempoNote:''},
-      {sessions:2, repsLabel:'18', tempoNote:'3s hold at top'},
-      {sessions:4, repsLabel:'20', tempoNote:'Single-leg variation 10 each'},
-    ]
-  },
-  dead_bug: {
-    id:'dead_bug', name:'Dead Bug', fig:'dead_bug',
-    muscles:['core'], equipment:['bodyweight'],
-    sets:3, reps:10, rest:45,
-    tempo:'3s extend · 1s hold · 3s return',
-    primary:'Deep core — transverse abdominis, right-side retraining.',
-    cue:'Press lower back FLAT into floor before every rep. Opposite arm and leg extend simultaneously.',
-    rightCue:'When RIGHT arm extends — pause 1 extra second. Feel right oblique brace before you move.',
-    pushSafe:true, rotSafe:true,
-    subs:['plank','crunch_slow'],
-    progressions:[
-      {sessions:0, repsLabel:'10 each', tempoNote:''},
-      {sessions:2, repsLabel:'12 each', tempoNote:'Hold 2s at full extension'},
-      {sessions:4, repsLabel:'3×12 each', tempoNote:'Add extra set'},
-    ]
-  },
-  crunch_slow: {
-    id:'crunch_slow', name:'Ephesport Crunch — Slow', fig:'crunch',
+  ephesport_crunch: {
+    id:'ephesport_crunch', name:'Ephesport Crunch — Slow', wger:'crunch',
     muscles:['core'], equipment:['ephesport'],
-    sets:4, reps:20, rest:60,
+    sets:4, reps:20, rest:60, category:'Machine',
     tempo:'2s up · 2s HOLD · 3s down',
-    primary:'Rectus abdominis + transverse abdominis (deep layer).',
-    cue:'Exhale fully at the top — pull navel toward spine. This fires the transverse. Machine at max angle.',
-    rightCue:'Before each set: hand on right side briefly — feel it activate. Both sides equal on every rep.',
+    primary:'Rectus abdominis + deep transverse abdominis. Machine at max angle.',
+    cues:['Position on Ephesport at maximum angle','Arms crossed or hands at temples — do not pull neck','Exhale forcefully at the top and pull navel toward spine','Hold the top position for 2 full seconds','Lower in 3 counts — full eccentric stretch','Both sides must fire equally — left AND right'],
+    rightCue:'Before each set: hand briefly on right side, feel it activate. Both sides equal every rep — right oblique has catching up to do.',
     pushSafe:true, rotSafe:true,
-    subs:['dead_bug','plank'],
+    subs:['dead_bug','hollow_body','leg_raise'],
     progressions:[
       {sessions:0, repsLabel:'20', tempoNote:'2s hold'},
       {sessions:2, repsLabel:'22', tempoNote:'3s hold at top'},
-      {sessions:4, repsLabel:'4×20', tempoNote:'Add resistance if machine allows'},
+      {sessions:4, repsLabel:'4×20', tempoNote:''},
+      {sessions:8, repsLabel:'4×25', tempoNote:'Add band resistance if available'},
     ]
   },
-  oblique_right: {
-    id:'oblique_right', name:'Right-Bias Oblique Crunch', fig:'oblique_crunch',
-    muscles:['core'], equipment:['ephesport'],
-    sets:3, reps:15, rest:45,
-    tempo:'Initiate right · 1s hold · 3s lower',
-    primary:'Right oblique targeted — correcting asymmetry from appendectomy + post-pregnancy.',
-    cue:'Slight rightward rotation each rep. Right shoulder toward left hip. Don\'t force range if scar tissue limits.',
-    rightCue:'RIGHT SIDE PRIORITY. If left is dominating, stop completely and reset. Quality beats quantity here.',
+  ephesport_hip_thrust: {
+    id:'ephesport_hip_thrust', name:'Ephesport Hip Thrust', wger:'hip thrust',
+    muscles:['glutes'], equipment:['ephesport'],
+    sets:3, reps:15, rest:60, category:'Machine',
+    tempo:'Drive up · 2s hold · 3s lower',
+    primary:'Glutes at peak contraction — one of the most direct glute builders you have.',
+    cues:['Upper back on Ephesport track, knees bent, feet flat on floor','Drive hips up until body is a straight line shoulder to knee','Squeeze glutes HARD — 2 full seconds at the top','Lower slowly in 3 counts','Do not let hips touch floor between reps — keep tension','Chin slightly tucked — neutral spine'],
+    rightCue:'At the top: consciously feel right glute contracting. Does it match the left? If left dominates, pulse the right 3 times at peak.',
     pushSafe:true, rotSafe:true,
-    subs:['dead_bug','plank_side'],
+    subs:['glute_bridge','glute_kickback','rdl_single'],
     progressions:[
-      {sessions:0, repsLabel:'15', tempoNote:''},
-      {sessions:2, repsLabel:'18', tempoNote:'2s hold at peak rotation'},
-      {sessions:4, repsLabel:'20', tempoNote:'Add left-side set at 15 after for balance check'},
+      {sessions:0, repsLabel:'15', tempoNote:'2s hold'},
+      {sessions:2, repsLabel:'18', tempoNote:'3s hold'},
+      {sessions:4, repsLabel:'Single-leg 10 each', tempoNote:''},
     ]
   },
-  plank_side: {
-    id:'plank_side', name:'Side Plank — Right Extended', fig:'plank_side',
-    muscles:['core'], equipment:['bodyweight'],
-    sets:3, reps:'20s R / 15s L', rest:45,
-    tempo:'Isometric hold',
-    primary:'Obliques — right-biased loading.',
-    cue:'Forearm on floor, body straight line, stack or stagger feet. Breathe steadily.',
-    rightCue:'RIGHT side always 5s longer than left — every set. Right oblique needs the extra load.',
-    pushSafe:true, rotSafe:true,
-    subs:['dead_bug','oblique_right'],
-    progressions:[
-      {sessions:0, repsLabel:'20s R / 15s L', tempoNote:''},
-      {sessions:2, repsLabel:'25s R / 20s L', tempoNote:''},
-      {sessions:4, repsLabel:'30s R / 25s L', tempoNote:'Hip dips: lower hip to floor and return'},
-    ]
-  },
-  plank: {
-    id:'plank', name:'Forearm Plank', fig:'plank',
-    muscles:['core'], equipment:['bodyweight'],
-    sets:3, reps:'30s', rest:45,
-    tempo:'Isometric',
-    primary:'Full core stabilisation.',
-    cue:'Elbows under shoulders, body straight. Don\'t let hips sag or pike. Breathe through it.',
-    rightCue:'Consciously push slightly right — feel right oblique engage more.',
-    pushSafe:true, rotSafe:true,
-    subs:['dead_bug','crunch_slow'],
-    progressions:[
-      {sessions:0, repsLabel:'30s', tempoNote:''},
-      {sessions:2, repsLabel:'40s', tempoNote:''},
-      {sessions:4, repsLabel:'45s + shoulder taps', tempoNote:'Alternate shoulder taps while holding'},
-    ]
-  },
-  band_row: {
-    id:'band_row', name:'Horizontal Band Row', fig:'band_row',
-    muscles:['back','arms'], equipment:['band','ephesport'],
-    sets:3, reps:15, rest:60,
-    tempo:'2s pull · 1s squeeze · 3s release',
-    primary:'Lats, rhomboids, rear delts. Shoulder-safe — arms stay at waist.',
-    cue:'Band or Ephesport arm pull at WAIST height only. Elbows close to body. Stop if shoulder impingement.',
+  ephesport_reverse_nordic: {
+    id:'ephesport_reverse_nordic', name:'Ephesport Reverse Nordic Curl', wger:'leg curl',
+    muscles:['hamstrings','glutes'], equipment:['ephesport'],
+    sets:3, reps:8, rest:90, category:'Machine',
+    tempo:'3s lower · pause · pull back up',
+    primary:'Hamstrings + glutes co-activated. Hips stay elevated throughout — glutes loaded the entire curl. Rare movement with exceptional results.',
+    cues:['Hips elevated on Ephesport track in hip-thrust position','Feet hooked under the foot rest or bottom rail','Start with hips high, body straight from knee to shoulder','Lower torso toward floor by letting knees extend — hamstrings resist the fall','Go as low as hamstrings allow with full control — even 30° is productive','Pull back up by curling through hamstrings — use hands to assist if needed'],
     rightCue:null, pushSafe:true, rotSafe:true,
-    subs:['merach_press'],
+    subs:['nordic_curl','rdl_single','band_good_morning'],
     progressions:[
-      {sessions:0, repsLabel:'15', tempoNote:''},
-      {sessions:2, repsLabel:'18', tempoNote:'2s hold at full contraction'},
-      {sessions:4, repsLabel:'4×15', tempoNote:'Add fourth set'},
+      {sessions:0, repsLabel:'5 (partial range)', tempoNote:'Hands ready to catch — go slow'},
+      {sessions:3, repsLabel:'6', tempoNote:'Increase range slightly'},
+      {sessions:6, repsLabel:'8', tempoNote:'Full range if hamstrings allow'},
+      {sessions:10, repsLabel:'3×10', tempoNote:''},
     ]
   },
-  incline_pushup: {
-    id:'incline_pushup', name:'Incline Push-Up', fig:'incline_pushup',
-    muscles:['chest','arms'], equipment:['bodyweight','bench'],
-    sets:3, reps:12, rest:60,
-    tempo:'2s lower · 1s hold · press up',
-    primary:'Chest and triceps — reduced shoulder stress vs floor.',
-    cue:'Hands on desk/counter. Body straight. Elbows at ~45° NOT flared. Stop when form breaks.',
+
+  // ── HAMSTRINGS ───────────────────────────────────────────────
+  nordic_curl: {
+    id:'nordic_curl', name:'Nordic Hamstring Curl', wger:'nordic hamstring curl',
+    muscles:['hamstrings'], equipment:['door_anchor'],
+    sets:3, reps:5, rest:120, category:'Hamstrings',
+    tempo:'4–5s lower (eccentric) · catch · assist back up',
+    primary:'Hamstrings — loaded eccentric. One of the most effective hamstring exercises that exists. Also a top injury-prevention movement.',
+    cues:['Kneel on a mat, hook feet securely under the door anchor strap','Keep hips fully extended — straight line from knee to head throughout, no hinging at hip','Lower your body toward the floor as slowly as possible — hamstrings resist the fall','Aim for 4–5 seconds down — go as slow as you can','Catch yourself with hands before hitting the floor','Push slightly off the floor with hands, then contract hamstrings to pull the rest of the way back up'],
     rightCue:null, pushSafe:true, rotSafe:true,
-    subs:['band_row','tricep_dip'],
+    subs:['ephesport_reverse_nordic','rdl_single','band_good_morning'],
     progressions:[
-      {sessions:0, repsLabel:'12', tempoNote:''},
-      {sessions:2, repsLabel:'15', tempoNote:'3s lower'},
-      {sessions:4, repsLabel:'3×15', tempoNote:'Lower surface = harder (closer to floor)'},
+      {sessions:0, repsLabel:'3 (eccentric only)', tempoNote:'Fully assisted return — all the value is in the lowering'},
+      {sessions:3, repsLabel:'5', tempoNote:'Try to pull back up without hands'},
+      {sessions:6, repsLabel:'3×5', tempoNote:''},
+      {sessions:10, repsLabel:'3×8', tempoNote:'Full unassisted reps'},
     ]
   },
-  tricep_dip: {
-    id:'tricep_dip', name:'Tricep Dip (chair/bench)', fig:'tricep_dip',
-    muscles:['arms'], equipment:['bodyweight','bench'],
-    sets:3, reps:12, rest:60,
-    tempo:'2s lower · press up strong',
-    primary:'Triceps. Low shoulder stress if hands are neutral and behind you.',
-    cue:'Hands on chair edge behind you, fingers forward. Lower until elbows ~90°. Press up. Keep shoulders DOWN.',
-    rightCue:null, pushSafe:true, rotSafe:false,
-    subs:['band_row'],
-    progressions:[
-      {sessions:0, repsLabel:'12', tempoNote:''},
-      {sessions:2, repsLabel:'15', tempoNote:'Legs more extended = harder'},
-    ]
-  },
-  reverse_lunge: {
-    id:'reverse_lunge', name:'Reverse Lunge', fig:'reverse_lunge',
-    muscles:['legs','glutes'], equipment:['bodyweight'],
-    sets:3, reps:10, rest:60,
-    tempo:'Step back · knee hovers · drive through front heel',
-    primary:'Quads, glutes, balance and neural coordination.',
-    cue:'Step back, lower rear knee toward floor, drive up through front heel. Alternate legs.',
-    rightCue:'Notice: is RIGHT side less stable? Normal — that\'s the asymmetry. Slow right reps.',
+  rdl_single: {
+    id:'rdl_single', name:'Single-Leg RDL', wger:'romanian deadlift',
+    muscles:['hamstrings','glutes'], equipment:['bodyweight','dumbbell'],
+    sets:3, reps:12, rest:60, category:'Hamstrings',
+    tempo:'3s hinge · 1s hold · drive up',
+    primary:'Hamstrings and glutes loaded independently each side. Exposes and corrects left/right asymmetry.',
+    cues:['Stand tall, soft bend in the knee of the standing leg','Push hips straight back — hinge, do not squat','Torso lowers as opposite leg floats back in a straight line','Arms hang straight down — hold dumbbell in opposite hand for more challenge','Feel the hamstring stretch — torso roughly parallel to floor at the bottom','Drive through the heel, squeeze glute hard at the top'],
+    rightCue:'Always start with RIGHT leg every set. If right feels less stable — slow it down and match right\'s capacity on the left, not the other way around.',
     pushSafe:true, rotSafe:true,
-    subs:['rdl_single','glute_kickback'],
+    subs:['nordic_curl','ephesport_reverse_nordic','glute_kickback'],
     progressions:[
-      {sessions:0, repsLabel:'10 each', tempoNote:''},
-      {sessions:2, repsLabel:'12 each', tempoNote:'Hold 1s at bottom'},
-      {sessions:4, repsLabel:'Barbell lunge 3×10', tempoNote:'If barbell available'},
-    ]
-  },
-  squat_barbell: {
-    id:'squat_barbell', name:'Barbell Back Squat', fig:'squat_barbell',
-    muscles:['legs','glutes'], equipment:['barbell','bench'],
-    sets:4, reps:8, rest:120,
-    tempo:'3s lower · 1s hold · drive up',
-    primary:'Quads, glutes, hamstrings — highest hypertrophy stimulus available.',
-    cue:'Bar across upper traps. Feet shoulder-width. Chest up. Drive knees out. Hit parallel.',
-    rightCue:'Watch for left dominance — does your right hip shift? Focus on even drive through both feet.',
-    pushSafe:true, rotSafe:true,
-    subs:['merach_press','reverse_lunge'],
-    progressions:[
-      {sessions:0, repsLabel:'8', tempoNote:'Light — form focus'},
-      {sessions:2, repsLabel:'8', tempoNote:'Add weight if form is solid'},
-      {sessions:4, repsLabel:'5×5', tempoNote:'Strength protocol'},
+      {sessions:0, repsLabel:'10 each', tempoNote:'Bodyweight'},
+      {sessions:2, repsLabel:'12 each', tempoNote:'1s hold at bottom'},
+      {sessions:4, repsLabel:'12 each', tempoNote:'5–8lb dumbbell in opposite hand'},
+      {sessions:8, repsLabel:'Barbell RDL 3×10', tempoNote:'If barbell available'},
     ]
   },
   rdl_barbell: {
-    id:'rdl_barbell', name:'Barbell RDL', fig:'rdl_barbell',
-    muscles:['glutes','legs'], equipment:['barbell'],
-    sets:3, reps:10, rest:90,
-    tempo:'3s hinge · 1s hold at bottom · drive hips through',
-    primary:'Glutes and hamstrings — loaded eccentric is the key stimulus.',
-    cue:'Hip hinge — not a squat. Bar stays close to legs. Feel stretch in hamstrings. Drive hips through to stand.',
-    rightCue:'Feel equal loading in both glutes at the top. Left should not feel stronger.',
+    id:'rdl_barbell', name:'Barbell RDL', wger:'romanian deadlift',
+    muscles:['hamstrings','glutes'], equipment:['barbell'],
+    sets:3, reps:10, rest:90, category:'Hamstrings',
+    tempo:'3s hinge · 1s hold · drive hips through',
+    primary:'Hamstrings and glutes — heavily loaded. Most productive hamstring exercise when barbell is available.',
+    cues:['Hold barbell at hip height, hands just outside thighs','Push hips back — bar slides down your thighs as you hinge','Keep back flat — slight natural arch maintained throughout','Go until strong hamstring stretch, just below knees for most people','Drive hips forward to stand — bar stays close to body throughout','Squeeze glutes hard at lockout'],
+    rightCue:'At the top of each rep: consciously feel both glutes contracting equally. Left should not feel more loaded.',
     pushSafe:true, rotSafe:true,
-    subs:['rdl_single','hip_thrust'],
+    subs:['rdl_single','nordic_curl','ephesport_reverse_nordic'],
     progressions:[
-      {sessions:0, repsLabel:'10', tempoNote:'Light weight first'},
-      {sessions:2, repsLabel:'10', tempoNote:'Increase load 5-10lbs'},
-      {sessions:4, repsLabel:'4×8', tempoNote:'Add set, heavier'},
+      {sessions:0, repsLabel:'10', tempoNote:'Light — form first'},
+      {sessions:2, repsLabel:'10', tempoNote:'Add weight if form was clean'},
+      {sessions:4, repsLabel:'4×8', tempoNote:''},
+    ]
+  },
+  rdl_dumbbell: {
+    id:'rdl_dumbbell', name:'Dumbbell RDL', wger:'romanian deadlift',
+    muscles:['hamstrings','glutes'], equipment:['dumbbell'],
+    sets:3, reps:12, rest:75, category:'Hamstrings',
+    tempo:'3s lower · 1s hold · drive up',
+    primary:'Hamstrings and glutes. Dumbbells allow more natural hand position and a slightly greater range of motion than barbell.',
+    cues:['Hold dumbbells in front of thighs, palms facing you','Hinge at hip — push hips back, bar tracks down your legs','Flat back — slight natural arch maintained','Feel the hamstring load — pause at bottom','Drive hips forward, stand tall, squeeze glutes at top'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['rdl_single','rdl_barbell','nordic_curl'],
+    progressions:[
+      {sessions:0, repsLabel:'12', tempoNote:'5–8 lb each hand'},
+      {sessions:3, repsLabel:'12', tempoNote:'Increase weight when easy'},
+    ]
+  },
+  band_good_morning: {
+    id:'band_good_morning', name:'Band Good Morning', wger:'good morning',
+    muscles:['hamstrings','back'], equipment:['band'],
+    sets:3, reps:12, rest:60, category:'Hamstrings',
+    tempo:'3s hinge · 1s hold · drive up',
+    primary:'Hamstrings and lower back — hip hinge under resistance. Great hamstring builder without heavy equipment.',
+    cues:['Stand on band, loop it behind your neck at the base','Hip hinge — push hips back, torso lowers toward floor','Keep back FLAT — no rounding','Go until strong hamstring stretch, then pause 1 second','Drive hips through to stand, squeeze glutes at top','Start with light resistance — this can sneakily be hard'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['rdl_single','nordic_curl','rdl_barbell'],
+    progressions:[
+      {sessions:0, repsLabel:'12', tempoNote:'Light band'},
+      {sessions:3, repsLabel:'15', tempoNote:''},
+    ]
+  },
+
+  // ── LEGS / GLUTES ────────────────────────────────────────────
+  reverse_lunge: {
+    id:'reverse_lunge', name:'Reverse Lunge', wger:'lunge',
+    muscles:['legs','glutes'], equipment:['bodyweight'],
+    sets:3, reps:10, rest:60, category:'Legs',
+    tempo:'Step back · knee hovers · drive front heel',
+    primary:'Quads and glutes. More knee-friendly than forward lunge — rear leg absorbs less load.',
+    cues:['Stand tall, step one foot straight backward 2–3 feet','Lower the back knee toward the floor — hover, do not slam down','Front shin stays vertical — knee does not go past toes','Torso stays upright — no forward lean','Drive through your FRONT heel to return to standing','Alternate legs each rep'],
+    rightCue:'Is your right side less stable at the bottom? That is the asymmetry. Slow right reps down deliberately.',
+    pushSafe:true, rotSafe:true,
+    subs:['forward_lunge','rdl_single','glute_kickback'],
+    progressions:[
+      {sessions:0, repsLabel:'10 each', tempoNote:''},
+      {sessions:2, repsLabel:'12 each', tempoNote:'1s hold at bottom'},
+      {sessions:4, repsLabel:'12 each + 5lb dumbbell', tempoNote:''},
+      {sessions:8, repsLabel:'Barbell lunge 3×10', tempoNote:'If barbell available'},
+    ]
+  },
+  forward_lunge: {
+    id:'forward_lunge', name:'Forward Lunge', wger:'lunge',
+    muscles:['legs','glutes'], equipment:['bodyweight'],
+    sets:3, reps:10, rest:60, category:'Legs',
+    tempo:'Step forward · lower · drive back to start',
+    primary:'Quads and glutes. Greater balance challenge than reverse lunge.',
+    cues:['Step one foot forward — large step','Lower back knee toward floor, front knee tracks over toes','Drive back to start through the front heel','Keep torso upright throughout','Alternate legs each rep'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['reverse_lunge','sumo_squat','rdl_single'],
+    progressions:[
+      {sessions:0, repsLabel:'10 each', tempoNote:''},
+      {sessions:3, repsLabel:'12 each', tempoNote:'Hold dumbbells'},
+    ]
+  },
+  sumo_squat: {
+    id:'sumo_squat', name:'Sumo Squat', wger:'sumo squat',
+    muscles:['legs','glutes'], equipment:['bodyweight','dumbbell'],
+    sets:3, reps:15, rest:60, category:'Legs',
+    tempo:'3s lower · 1s hold · drive up',
+    primary:'Inner thighs (adductors) and glutes — wide stance shifts emphasis vs standard squat.',
+    cues:['Feet wider than shoulders, toes pointed out 45°','Hold one dumbbell vertically between both hands at chest (goblet style) or bodyweight','Lower straight down — knees track over toes throughout','Hit parallel — as deep as mobility allows','Drive through heels to stand, squeeze glutes at top'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['reverse_lunge','squat_barbell','glute_bridge'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:'Bodyweight'},
+      {sessions:2, repsLabel:'15', tempoNote:'Hold 8lb dumbbell goblet style'},
+    ]
+  },
+  squat_barbell: {
+    id:'squat_barbell', name:'Barbell Back Squat', wger:'barbell squat',
+    muscles:['legs','glutes'], equipment:['barbell','bench'],
+    sets:4, reps:8, rest:120, category:'Legs',
+    tempo:'3s lower · 1s hold · drive up',
+    primary:'Quads, glutes, hamstrings. Highest overall hypertrophy stimulus for lower body.',
+    cues:['Bar rests on upper traps — not the neck','Feet shoulder-width, toes slightly out','Chest up, core braced, slight arch in lower back','Break at hips and knees simultaneously — sit back and down','Hit parallel — thighs at least parallel to floor','Drive through the whole foot, knees push out on the way up'],
+    rightCue:'Watch for left dominance: does your right hip shift? Focus on equal drive through both feet on every rep.',
+    pushSafe:true, rotSafe:true,
+    subs:['merach_press','reverse_lunge','sumo_squat'],
+    progressions:[
+      {sessions:0, repsLabel:'8', tempoNote:'Light — form focus'},
+      {sessions:2, repsLabel:'8', tempoNote:'Add weight if form was clean'},
+      {sessions:4, repsLabel:'5×5', tempoNote:'Strength protocol'},
+    ]
+  },
+  glute_bridge: {
+    id:'glute_bridge', name:'Glute Bridge', wger:'glute bridge',
+    muscles:['glutes','hamstrings'], equipment:['bodyweight'],
+    sets:3, reps:20, rest:45, category:'Glutes',
+    tempo:'Drive up · 2s hold · 3s lower',
+    primary:'Glutes. Floor version — excellent warm-up or finisher.',
+    cues:['Lie on back, knees bent, feet flat on floor hip-width','Drive hips straight up by squeezing glutes — not pushing with lower back','Body forms straight line from shoulder to knee at the top','Squeeze hard for 2 seconds','Lower slowly in 3 counts — do not rest hips on floor between reps'],
+    rightCue:'At the top: check both glutes are contracting. Left often dominates — consciously squeeze right.',
+    pushSafe:true, rotSafe:true,
+    subs:['ephesport_hip_thrust','glute_kickback','rdl_single'],
+    progressions:[
+      {sessions:0, repsLabel:'20', tempoNote:'Bodyweight'},
+      {sessions:2, repsLabel:'20', tempoNote:'Single-leg: 12 each side'},
+      {sessions:4, repsLabel:'Barbell hip thrust 3×12', tempoNote:'If barbell + bench available'},
+    ]
+  },
+  glute_kickback: {
+    id:'glute_kickback', name:'Glute Band Kickback', wger:'glute kickback',
+    muscles:['glutes'], equipment:['glute_band'],
+    sets:3, reps:15, rest:45, category:'Glutes',
+    tempo:'Slow extension · 2s squeeze at top · controlled return',
+    primary:'Glutes — isolated direct stimulus through hip extension.',
+    cues:['Glute band wraps under buttocks, face anchor point','Hinge slightly forward at hip for better glute angle','Extend one leg straight back against band resistance','SQUEEZE glute hard at the top — 2 full seconds','Resist the band on the way back in — controlled return'],
+    rightCue:'Start with RIGHT leg every set. Feel the right glute contracting — not the lower back. Reduce range if back takes over.',
+    pushSafe:true, rotSafe:true,
+    subs:['glute_bridge','rdl_single','ephesport_hip_thrust'],
+    progressions:[
+      {sessions:0, repsLabel:'15 each', tempoNote:''},
+      {sessions:2, repsLabel:'18 each', tempoNote:'3s squeeze at top'},
+      {sessions:4, repsLabel:'20 each', tempoNote:'3 pulses at top of each rep'},
+    ]
+  },
+
+  // ── CORE ─────────────────────────────────────────────────────
+  hollow_body: {
+    id:'hollow_body', name:'Hollow Body Hold', wger:'hollow body hold',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:'20s', rest:45, category:'Core',
+    tempo:'Hold — build duration each session',
+    primary:'Full anterior core — rectus abdominis, transverse abdominis, hip flexors. Your gymnastics background means this should click quickly.',
+    cues:['Lie on back, arms overhead, legs straight out','Press your lower back FLAT into the floor — non-negotiable throughout','Lift shoulders and legs just a few inches off the floor','Body forms a shallow dish — like a banana curve','Nothing moves — completely still — breathe steadily','If lower back lifts: bring arms to sides or bend knees until strength builds'],
+    rightCue:'Feel both sides of your abdomen bracing equally. Right side often disengages first — notice when it does and re-engage before continuing.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','plank','leg_raise'],
+    progressions:[
+      {sessions:0, repsLabel:'15s', tempoNote:'Arms by sides if needed'},
+      {sessions:2, repsLabel:'20s', tempoNote:'Arms overhead'},
+      {sessions:4, repsLabel:'30s', tempoNote:''},
+      {sessions:8, repsLabel:'3×30s', tempoNote:'Add hollow body rocks when 30s is easy'},
+    ]
+  },
+  dead_bug: {
+    id:'dead_bug', name:'Dead Bug', wger:'dead bug',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:10, rest:45, category:'Core',
+    tempo:'3s extend · 1s hold · 3s return',
+    primary:'Deep core (transverse abdominis). Anti-extension stability. Right-side retraining.',
+    cues:['Lie on back, arms straight up, knees bent 90° in the air','Press lower back FLAT into floor — maintain this the ENTIRE set','Simultaneously lower opposite arm and leg toward the floor','Do not let lower back arch even slightly — that is the whole exercise','Return slowly, then switch sides'],
+    rightCue:'When RIGHT arm extends: pause 1 extra second. Consciously feel right oblique brace BEFORE moving. This is your asymmetry retraining rep.',
+    pushSafe:true, rotSafe:true,
+    subs:['hollow_body','plank','bird_dog'],
+    progressions:[
+      {sessions:0, repsLabel:'8 each', tempoNote:''},
+      {sessions:2, repsLabel:'10 each', tempoNote:'2s hold at extension'},
+      {sessions:4, repsLabel:'12 each', tempoNote:'Add 3rd set'},
+    ]
+  },
+  oblique_right: {
+    id:'oblique_right', name:'Right-Bias Oblique Crunch', wger:'oblique crunch',
+    muscles:['core'], equipment:['ephesport'],
+    sets:3, reps:15, rest:45, category:'Core',
+    tempo:'Initiate right · 1s hold · 3s lower',
+    primary:'Right oblique targeted. Correcting the asymmetry from appendectomy scar tissue and post-pregnancy imbalance.',
+    cues:['On Ephesport at max angle — add rightward rotation to each crunch','Right shoulder moves toward left hip — slight diagonal','INITIATE each rep by firing the right oblique — not letting left take over','Hold at peak rotation for 1 second','Lower in 3 counts — full eccentric stretch down','Do not force range if scar tissue limits — quality over depth always'],
+    rightCue:'RIGHT SIDE PRIORITY every single rep. If left is dominating, stop and reset. Slow and intentional beats fast and compensated.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','plank_side','bird_dog'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:2, repsLabel:'18', tempoNote:'2s hold at peak'},
+      {sessions:4, repsLabel:'20', tempoNote:''},
+    ]
+  },
+  plank_side: {
+    id:'plank_side', name:'Side Plank — Right Extended', wger:'side plank',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:'20s R / 15s L', rest:45, category:'Core',
+    tempo:'Isometric hold',
+    primary:'Obliques with right-side bias. Directly targets the asymmetry.',
+    cues:['Forearm on floor, body straight from head to feet','Stack or stagger feet for stability','Hips stay lifted — do not let them sag','Breathe steadily throughout the hold','Right side holds 5 seconds LONGER than left every set'],
+    rightCue:'Right side 5s longer every single set. The right oblique needs the extra time under tension to catch the left side. Do not rush it.',
+    pushSafe:true, rotSafe:true,
+    subs:['oblique_right','dead_bug','hollow_body'],
+    progressions:[
+      {sessions:0, repsLabel:'20s R / 15s L', tempoNote:''},
+      {sessions:2, repsLabel:'25s R / 20s L', tempoNote:''},
+      {sessions:4, repsLabel:'30s R / 25s L', tempoNote:'Add hip dips during hold'},
+    ]
+  },
+  plank: {
+    id:'plank', name:'Forearm Plank', wger:'plank',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:'35s', rest:45, category:'Core',
+    tempo:'Isometric hold',
+    primary:'Full anterior core stabilisation simultaneously.',
+    cues:['Elbows under shoulders, forearms flat on floor','Straight line from head to heels — no hips sagging or piking','Squeeze glutes, brace core, press the floor away from you','Breathe steadily — do not hold your breath','Eyes look straight down'],
+    rightCue:'Actively push slightly rightward — feel right oblique engaging more. This is your retraining built into a standard plank.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','hollow_body','bird_dog'],
+    progressions:[
+      {sessions:0, repsLabel:'30s', tempoNote:''},
+      {sessions:2, repsLabel:'40s', tempoNote:''},
+      {sessions:4, repsLabel:'45s + shoulder taps', tempoNote:'Alternate hand to shoulder while holding'},
+    ]
+  },
+  bird_dog: {
+    id:'bird_dog', name:'Bird Dog', wger:'bird dog',
+    muscles:['core','back'], equipment:['bodyweight'],
+    sets:3, reps:10, rest:45, category:'Core',
+    tempo:'2s extend · 1s hold · return with control',
+    primary:'Deep core stabilisers and lower back. Teaches spinal stability under extension load.',
+    cues:['On all fours — wrists under shoulders, knees under hips','Brace core before moving — gently press navel toward spine','Extend opposite arm and leg simultaneously — both fully straight','Do NOT let hips rotate — keep them square to the floor','Hold 1 second at full extension, return with control','Optional: touch elbow to knee between reps for extra ab challenge'],
+    rightCue:'When right arm extends: check that your right oblique is bracing — not just riding along. Asymmetry shows here clearly.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','plank','hollow_body'],
+    progressions:[
+      {sessions:0, repsLabel:'8 each', tempoNote:''},
+      {sessions:2, repsLabel:'10 each', tempoNote:'Elbow-to-knee touch each rep'},
+      {sessions:4, repsLabel:'12 each', tempoNote:'Hold 5lb dumbbell in extending hand'},
+    ]
+  },
+  leg_raise: {
+    id:'leg_raise', name:'Leg Raise', wger:'leg raise',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:12, rest:45, category:'Core',
+    tempo:'3s lower · brief pause · raise',
+    primary:'Lower rectus abdominis and hip flexors. Lower abs are commonly the weakest section post-pregnancy.',
+    cues:['Lie flat on back, hands under lower back or at sides','Press lower back into the floor throughout — this is critical','Raise both legs to 90° or as high as needed to maintain back contact','Lower slowly in 3 counts — stop BEFORE lower back lifts','If back lifts: only lower to the point you can maintain contact (even 10° is valuable)'],
+    rightCue:'Place a hand on your lower right abdomen — feel it fire. Both sides should be working equally.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','hollow_body','plank'],
+    progressions:[
+      {sessions:0, repsLabel:'10', tempoNote:'Knees slightly bent if needed'},
+      {sessions:2, repsLabel:'12', tempoNote:'Straight legs'},
+      {sessions:4, repsLabel:'15', tempoNote:'3-second hold at bottom'},
+    ]
+  },
+  bicycle_crunch: {
+    id:'bicycle_crunch', name:'Bicycle Crunch', wger:'bicycle crunch',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:20, rest:45, category:'Core',
+    tempo:'SLOW — 2s per rep, not fast',
+    primary:'Obliques and rectus abdominis. Slow version is dramatically more effective than fast.',
+    cues:['Lie on back, hands behind head — elbows wide','Lift shoulders off floor — stay lifted the entire set','Bring right elbow toward left knee as left leg extends','SLOW rotation — feel the oblique fully contract before switching','The elbow does not need to touch the knee — the rotation is the point'],
+    rightCue:'Right elbow to left knee: feel your RIGHT oblique contracting to drive that rotation. Do not let left do all the work.',
+    pushSafe:true, rotSafe:true,
+    subs:['oblique_right','plank_side','dead_bug'],
+    progressions:[
+      {sessions:0, repsLabel:'16 (8 each)', tempoNote:'2s each rep — very slow'},
+      {sessions:2, repsLabel:'20', tempoNote:''},
+      {sessions:4, repsLabel:'3×20', tempoNote:''},
+    ]
+  },
+  v_up: {
+    id:'v_up', name:'V-Up', wger:'v-up',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:10, rest:60, category:'Core',
+    tempo:'Explosive up · controlled down',
+    primary:'Upper and lower abs simultaneously. Advanced — requires significant core strength.',
+    cues:['Lie flat, arms overhead, legs straight','Simultaneously lift arms AND legs — reach hands toward feet','Body forms a V at the top','Lower back down with control — do not drop','If too hard: keep knees bent (tuck-up version) until stronger'],
+    rightCue:'At the top: feel both sides of your abdomen engaged equally. Right side should not be lagging.',
+    pushSafe:true, rotSafe:true,
+    subs:['leg_raise','hollow_body','dead_bug'],
+    progressions:[
+      {sessions:0, repsLabel:'8 (tuck version OK)', tempoNote:''},
+      {sessions:3, repsLabel:'10 straight-leg', tempoNote:''},
+      {sessions:6, repsLabel:'12', tempoNote:''},
+    ]
+  },
+
+  // ── RESISTANCE BAND — ARMS / BACK ────────────────────────────
+  band_bicep_curl: {
+    id:'band_bicep_curl', name:'Band Bicep Curl', wger:'bicep curl',
+    muscles:['arms'], equipment:['band'],
+    sets:3, reps:15, rest:45, category:'Band Arms',
+    tempo:'2s curl · 1s squeeze · 3s lower',
+    primary:'Biceps. Band provides increasing resistance through the range — hardest at peak contraction.',
+    cues:['Stand on the band, hands shoulder-width, palms forward','Curl both hands toward shoulders — keep elbows pinned to your sides','Squeeze biceps HARD at the top — 1 full second','Lower in 3 counts — resist the band pulling down','Do not swing or use momentum — strict form'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_hammer_curl','db_curl'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:2, repsLabel:'18', tempoNote:'1.5s squeeze at top'},
+      {sessions:4, repsLabel:'4×15', tempoNote:''},
+    ]
+  },
+  band_hammer_curl: {
+    id:'band_hammer_curl', name:'Band Hammer Curl', wger:'hammer curl',
+    muscles:['arms'], equipment:['band'],
+    sets:3, reps:15, rest:45, category:'Band Arms',
+    tempo:'2s curl · 1s hold · 3s lower',
+    primary:'Biceps and brachialis (outer bicep thickness). Neutral grip reduces wrist strain.',
+    cues:['Stand on band, palms facing each other — neutral/hammer grip','Curl toward shoulders — thumbs face up throughout','Elbows stay pinned to sides — no swinging','Squeeze at top, lower slowly'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_bicep_curl','db_curl'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:3, repsLabel:'18', tempoNote:''},
+    ]
+  },
+  band_tricep_pushdown: {
+    id:'band_tricep_pushdown', name:'Band Tricep Pushdown', wger:'tricep pushdown',
+    muscles:['arms'], equipment:['band'],
+    sets:3, reps:15, rest:45, category:'Band Arms',
+    tempo:'Push down · 1s hold · 3s return',
+    primary:'Triceps. Shoulder-safe — no overhead load. Arms stay at sides throughout.',
+    cues:['Anchor band overhead — door frame or high anchor point','Grip band with both hands, elbows at sides bent 90°','Push hands straight down until arms fully extend','Squeeze triceps HARD at the bottom — 1 second','Return slowly with control — feel the stretch at the top'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['tricep_dip'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:2, repsLabel:'18', tempoNote:'1.5s hold at bottom'},
+      {sessions:4, repsLabel:'4×15', tempoNote:''},
+    ]
+  },
+  band_pull_apart: {
+    id:'band_pull_apart', name:'Band Pull-Apart', wger:'band pull apart',
+    muscles:['back','shoulders'], equipment:['band'],
+    sets:3, reps:20, rest:30, category:'Band Arms',
+    tempo:'Pull apart · 1s hold · controlled return',
+    primary:'Rear delts and rhomboids. Excellent posture correction — counters the forward shoulder rounding that builds with age and desk work.',
+    cues:['Hold band in front of you, arms straight, hands shoulder-width','Pull band apart by squeezing shoulder blades together','Arms go wide — band stretches across your chest','Hold 1 second at full pull — feel upper back contracting','Return slowly — do not let band snap back'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_face_pull','band_row'],
+    progressions:[
+      {sessions:0, repsLabel:'20', tempoNote:''},
+      {sessions:2, repsLabel:'25', tempoNote:''},
+      {sessions:4, repsLabel:'3×25', tempoNote:''},
+    ]
+  },
+  band_face_pull: {
+    id:'band_face_pull', name:'Band Face Pull', wger:'face pull',
+    muscles:['shoulders','back'], equipment:['band'],
+    sets:3, reps:15, rest:45, category:'Band Arms',
+    tempo:'Pull to face · 1s hold · controlled return',
+    primary:'Rear delts, external rotators, rhomboids. Directly rehabilitative for your shoulder issues — should be in every session.',
+    cues:['Anchor band at face height — door handle works well','Hold with both hands, arms extended forward','Pull toward your face — hands go to temples, elbows flare outward and back','Thumbs point behind you at peak — this is external rotation happening','Hold 1 second — feel rear delts and upper back working','Return slowly'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_pull_apart','rotator_band'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:'Light band'},
+      {sessions:2, repsLabel:'18', tempoNote:'2s hold at peak'},
+      {sessions:4, repsLabel:'4×15', tempoNote:''},
     ]
   },
   rotator_band: {
-    id:'rotator_band', name:'Band External Rotation', fig:'band_row',
+    id:'rotator_band', name:'Band External Rotation', wger:'external rotation shoulder',
     muscles:['shoulders'], equipment:['band'],
-    sets:2, reps:20, rest:30,
+    sets:2, reps:20, rest:30, category:'Band Arms',
     tempo:'Slow rotation · 1s hold · controlled return',
-    primary:'Rotator cuff rehab/strengthening. Directly addresses shoulder instability.',
-    cue:'Elbow at 90° at your side. Band looped around hands. Rotate outward against resistance. Keep elbow pinned to side.',
+    primary:'Rotator cuff strengthening. Non-negotiable for your shoulder health — these muscles are responsible for the instability you experience.',
+    cues:['Elbow bent 90° and pinned to your side — stays there the whole time','Band looped around hands or wrist, anchor to the side','Rotate forearm OUTWARD against band resistance','Hold 1 second at full external rotation','Return slowly — do not let band snap it back in'],
     rightCue:null, pushSafe:true, rotSafe:true,
-    subs:[],
+    subs:['band_face_pull'],
     progressions:[
       {sessions:0, repsLabel:'20', tempoNote:'Very light band'},
-      {sessions:4, repsLabel:'25', tempoNote:'Progress to slightly heavier band'},
+      {sessions:4, repsLabel:'25', tempoNote:'Progress band resistance when 20 feels easy'},
+    ]
+  },
+  band_row: {
+    id:'band_row', name:'Horizontal Band Row', wger:'seated row',
+    muscles:['back','arms'], equipment:['band'],
+    sets:3, reps:15, rest:60, category:'Band Arms',
+    tempo:'2s pull · 1s squeeze · 3s release',
+    primary:'Lats, rhomboids, rear delts, biceps. Shoulder-safe — arms stay at waist height.',
+    cues:['Band anchored at waist height — door handle works well','Hold with both hands, arms extended forward','Pull elbows back — keep them close to your body','Squeeze shoulder blades together at peak — 1 second','Return slowly — arms fully extended before next rep'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_pull_apart','band_face_pull','db_bent_row'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:2, repsLabel:'18', tempoNote:'2s hold'},
+      {sessions:4, repsLabel:'4×15', tempoNote:''},
+    ]
+  },
+  band_lat_pulldown: {
+    id:'band_lat_pulldown', name:'Band Lat Pulldown', wger:'lat pulldown',
+    muscles:['back'], equipment:['band'],
+    sets:3, reps:12, rest:60, category:'Band Arms',
+    tempo:'2s pull · 1s hold · 3s return',
+    primary:'Latissimus dorsi. Shoulder-safe when elbows track toward ribs and down.',
+    cues:['Anchor band high overhead — top of door frame','Kneel or sit beneath it, hold band wider than shoulders','Pull hands down toward your chest — drive elbows toward your hips','Squeeze lats at the bottom — elbows point down and back','Return slowly — feel the lat stretch at the top'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_row','band_pull_apart'],
+    progressions:[
+      {sessions:0, repsLabel:'12', tempoNote:''},
+      {sessions:3, repsLabel:'15', tempoNote:''},
+    ]
+  },
+
+  // ── DUMBBELL ─────────────────────────────────────────────────
+  db_curl: {
+    id:'db_curl', name:'Dumbbell Bicep Curl', wger:'bicep curl',
+    muscles:['arms'], equipment:['dumbbell'],
+    sets:3, reps:12, rest:45, category:'Dumbbell',
+    tempo:'2s curl · 1s squeeze · 3s lower',
+    primary:'Biceps. 5–8 lb dumbbells for your current strength level.',
+    cues:['Stand or sit, dumbbells at sides, palms forward','Curl toward shoulders — elbows stay pinned to your sides','Squeeze hard at top — 1 full second','Lower in 3 counts — resist gravity','Alternate or both together'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_bicep_curl','band_hammer_curl'],
+    progressions:[
+      {sessions:0, repsLabel:'12 × 5lbs', tempoNote:''},
+      {sessions:3, repsLabel:'12 × 8lbs', tempoNote:'When 5lbs feels easy'},
+    ]
+  },
+  db_lateral_raise: {
+    id:'db_lateral_raise', name:'Dumbbell Lateral Raise', wger:'lateral raise',
+    muscles:['shoulders'], equipment:['dumbbell'],
+    sets:3, reps:12, rest:45, category:'Dumbbell',
+    tempo:'2s raise · 1s hold · 3s lower',
+    primary:'Side deltoids (shoulder width). Keep arms at or BELOW shoulder height — no higher given your shoulder history.',
+    cues:['Stand, 5lb dumbbells at sides, slight bend in elbows','Raise arms to the side — stop at SHOULDER HEIGHT, no higher','Lead with elbows — not your hands','Hold 1 second at the top','Lower in 3 counts — resist gravity'],
+    rightCue:null, pushSafe:true, rotSafe:false,
+    subs:['band_pull_apart','band_face_pull'],
+    progressions:[
+      {sessions:0, repsLabel:'12 × 5lbs', tempoNote:'Strict shoulder height limit'},
+      {sessions:4, repsLabel:'15 × 5lbs', tempoNote:''},
+    ]
+  },
+  db_bent_row: {
+    id:'db_bent_row', name:'Dumbbell Bent-Over Row', wger:'dumbbell row',
+    muscles:['back','arms'], equipment:['dumbbell'],
+    sets:3, reps:12, rest:60, category:'Dumbbell',
+    tempo:'2s pull · 1s hold · 3s lower',
+    primary:'Lats, rhomboids, rear delts, biceps. Shoulder-safe when elbow tracks toward hip.',
+    cues:['Hinge forward at hip until torso is roughly 45°','Other hand on knee or bench for support','Pull dumbbell toward hip — elbow stays close to body','Squeeze lat at top — 1 second','Lower slowly — full arm extension at bottom'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_row','band_lat_pulldown'],
+    progressions:[
+      {sessions:0, repsLabel:'12 each × 5lbs', tempoNote:''},
+      {sessions:3, repsLabel:'12 each × 8lbs', tempoNote:''},
+    ]
+  },
+  tricep_dip: {
+    id:'tricep_dip', name:'Tricep Dip', wger:'tricep dip',
+    muscles:['arms'], equipment:['bodyweight','bench'],
+    sets:3, reps:12, rest:60, category:'Dumbbell',
+    tempo:'2s lower · hold · press up',
+    primary:'Triceps. Shoulder-safe when hands are neutral directly behind you.',
+    cues:['Hands on chair edge behind you, fingers pointing forward','Feet in front, body straight','Lower until elbows reach about 90° — no deeper','Keep shoulders DOWN — do not shrug','Press up through triceps not shoulders'],
+    rightCue:null, pushSafe:true, rotSafe:false,
+    subs:['band_tricep_pushdown'],
+    progressions:[
+      {sessions:0, repsLabel:'10', tempoNote:'Knees bent = easier'},
+      {sessions:3, repsLabel:'12', tempoNote:'Legs more extended = harder'},
+    ]
+  },
+  incline_pushup: {
+    id:'incline_pushup', name:'Incline Push-Up', wger:'push up',
+    muscles:['chest','arms'], equipment:['bodyweight','bench'],
+    sets:3, reps:12, rest:60, category:'Dumbbell',
+    tempo:'2s lower · 1s hold · press up',
+    primary:'Chest and triceps. Hands elevated reduces shoulder stress vs floor push-ups.',
+    cues:['Hands on desk, counter, or bench — shoulder-width','Straight line from head to heels','Elbows at 45° — not flared straight out to sides','Lower chest toward surface in 2 counts','Press up through chest and triceps','Stop the moment form breaks'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_tricep_pushdown','band_row'],
+    progressions:[
+      {sessions:0, repsLabel:'12', tempoNote:'Higher surface = easier'},
+      {sessions:2, repsLabel:'15', tempoNote:''},
+      {sessions:4, repsLabel:'Lower surface height', tempoNote:'Closer to floor = harder'},
+    ]
+  },
+
+  // ── MEDICINE BALL ────────────────────────────────────────────
+  medball_slam: {
+    id:'medball_slam', name:'Medicine Ball Slam', wger:'medicine ball slam',
+    muscles:['core','back','arms'], equipment:['medball'],
+    sets:3, reps:12, rest:60, category:'Medicine Ball',
+    tempo:'Explosive overhead · slam · catch or pick up',
+    primary:'Full-body power — core, lats, and shoulders work together. High calorie burn.',
+    cues:['Stand feet shoulder-width, hold med ball at chest','Raise ball overhead — full extension, get tall','Slam it down to the floor as hard as possible','Hinge at hip to catch or pick up the rebound','Keep core braced — do not hyperextend back at the top'],
+    rightCue:null, pushSafe:false, rotSafe:true,
+    subs:['medball_squat','medball_hip_rotation'],
+    progressions:[
+      {sessions:0, repsLabel:'10', tempoNote:''},
+      {sessions:2, repsLabel:'12', tempoNote:''},
+      {sessions:4, repsLabel:'3×15', tempoNote:''},
+    ]
+  },
+  medball_russian_twist: {
+    id:'medball_russian_twist', name:'Med Ball Russian Twist', wger:'russian twist',
+    muscles:['core'], equipment:['medball'],
+    sets:3, reps:20, rest:45, category:'Medicine Ball',
+    tempo:'SLOW — 2s each direction',
+    primary:'Obliques — rotational core strength. Slow version dramatically more effective than fast.',
+    cues:['Sit on floor, knees bent, feet flat or elevated for more challenge','Lean back about 45° — hold that angle throughout','Hold med ball at chest, rotate slowly to one side','Touch or lower ball toward floor beside hip','Rotate to the other side — slow and controlled','Lower body stays still — only torso rotates'],
+    rightCue:'Left-to-right rotation: feel your RIGHT oblique doing the pulling. Do not let left push you there — right should initiate.',
+    pushSafe:true, rotSafe:false,
+    subs:['oblique_right','plank_side','bicycle_crunch'],
+    progressions:[
+      {sessions:0, repsLabel:'16 (8 each)', tempoNote:'Feet on floor'},
+      {sessions:2, repsLabel:'20', tempoNote:'Feet elevated'},
+      {sessions:4, repsLabel:'3×20 elevated', tempoNote:''},
+    ]
+  },
+  medball_squat: {
+    id:'medball_squat', name:'Med Ball Goblet Squat', wger:'goblet squat',
+    muscles:['legs','glutes'], equipment:['medball'],
+    sets:3, reps:15, rest:60, category:'Medicine Ball',
+    tempo:'3s lower · 1s hold · drive up',
+    primary:'Quads, glutes. Goblet hold encourages upright torso and deep squat depth.',
+    cues:['Hold med ball at chest, elbows pointing down','Feet shoulder-width, toes slightly out','Squat deep — elbows brush inner knees at the bottom','Keep chest up — ball acts as a counterbalance helping you stay upright','Drive through heels to stand, squeeze glutes at top'],
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['sumo_squat','reverse_lunge','squat_barbell'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:2, repsLabel:'18', tempoNote:'2s pause at bottom'},
+      {sessions:4, repsLabel:'3×20', tempoNote:''},
+    ]
+  },
+  medball_hip_rotation: {
+    id:'medball_hip_rotation', name:'Med Ball Hip Rotation', wger:'wood chop',
+    muscles:['core'], equipment:['medball'],
+    sets:3, reps:12, rest:45, category:'Medicine Ball',
+    tempo:'Controlled rotation each direction',
+    primary:'Obliques and hip rotators — functional rotational power.',
+    cues:['Stand feet shoulder-width, hold ball at chest','Rotate torso to the right — ball travels to right hip level','Rotate to the left — ball travels to left hip level','Let hips rotate naturally with your torso','Feet stay planted — rotation comes from core','This is controlled, not fast'],
+    rightCue:'Right-to-left rotation: right oblique pulls you there — do not let left push. Initiate from right.',
+    pushSafe:true, rotSafe:false,
+    subs:['medball_russian_twist','oblique_right'],
+    progressions:[
+      {sessions:0, repsLabel:'10 each direction', tempoNote:''},
+      {sessions:3, repsLabel:'12 each direction', tempoNote:''},
     ]
   },
 };
 
 // ═══════════════════════════════════════════════════════════════
-// WORKOUT PLANS (3-day split)
+// WORKOUT PLANS — 3-day split
 // ═══════════════════════════════════════════════════════════════
 const WORKOUTS = {
   legs: {
     id:'legs', label:'Legs', emoji:'🦵', color:'#6be8c5',
-    desc:'Leg press · Glute isolation · Neural retraining',
-    exerciseIds:['merach_press','rdl_single','glute_kickback','dead_bug'],
+    desc:'Leg press · Hamstrings · Nordics · Glutes · Neural retraining',
+    exerciseIds:['merach_press','nordic_curl','rdl_single','ephesport_reverse_nordic','glute_kickback','ephesport_hip_thrust','dead_bug'],
     circuits:false,
   },
   core_arms: {
     id:'core_arms', label:'Core + Arms', emoji:'💪', color:'#f97b6b',
-    desc:'Ephesport core · Right-side retraining · Shoulder-safe upper body',
-    exerciseIds:['crunch_slow','oblique_right','plank_side','band_row','incline_pushup','rotator_band'],
+    desc:'Ephesport core · Right-side retraining · Band arms · Shoulder-safe upper body',
+    exerciseIds:['ephesport_crunch','oblique_right','plank_side','hollow_body','band_row','band_face_pull','rotator_band'],
     circuits:false,
   },
   circuit: {
     id:'circuit', label:'Circuit', emoji:'⚡', color:'#e8c547',
-    desc:'Full-body metabolic · 3–4 rounds · minimal rest within',
-    exerciseIds:['merach_press','reverse_lunge','dead_bug','incline_pushup'],
+    desc:'Full-body metabolic · 4 rounds · minimal rest within rounds',
+    exerciseIds:['merach_press','reverse_lunge','ephesport_reverse_nordic','dead_bug','band_pull_apart','incline_pushup'],
     circuits:true, rounds:4, roundRest:90,
   },
 };
 
+// Category groups for exercise library browser
+const EX_CATEGORIES = ['Machine','Hamstrings','Legs','Glutes','Core','Band Arms','Dumbbell','Medicine Ball'];
+
 // ═══════════════════════════════════════════════════════════════
 // INJURY SUBSTITUTION ENGINE
 // ═══════════════════════════════════════════════════════════════
-// injuryFlags: array of strings from ['shoulder_push','shoulder_rot','knee','lower_back','no_equipment']
 function getSubstitutions(exerciseId, reason) {
   const ex = EXERCISES[exerciseId];
   if (!ex) return [];
-  let candidates = ex.subs.map(id => EXERCISES[id]).filter(Boolean);
+  let candidates = (ex.subs||[]).map(id => EXERCISES[id]).filter(Boolean);
   if (reason === 'shoulder_push') candidates = candidates.filter(e => e.pushSafe);
   if (reason === 'shoulder_rot') candidates = candidates.filter(e => e.rotSafe);
   if (reason === 'no_barbell') candidates = candidates.filter(e => !e.equipment.includes('barbell'));
-  // Also add muscle-matched alternatives not in subs list
   const muscleMatch = Object.values(EXERCISES).filter(e =>
     e.id !== exerciseId &&
     e.muscles.some(m => ex.muscles.includes(m)) &&
@@ -547,7 +985,7 @@ function getSubstitutions(exerciseId, reason) {
     (reason !== 'no_barbell' || !e.equipment.includes('barbell')) &&
     !candidates.find(c => c.id === e.id)
   ).slice(0, 2);
-  return [...candidates, ...muscleMatch].slice(0, 4);
+  return [...candidates, ...muscleMatch].slice(0, 5);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -555,25 +993,22 @@ function getSubstitutions(exerciseId, reason) {
 // ═══════════════════════════════════════════════════════════════
 function getExProgression(exId) {
   const ex = EXERCISES[exId];
-  if (!ex || !ex.progressions) return ex;
+  if (!ex) return null;
+  const progs = ex.progressions || [{sessions:0, repsLabel:String(ex.reps||''), tempoNote:''}];
   const sessions = APP.workoutHistory.filter(w => w.exerciseIds && w.exerciseIds.includes(exId)).length;
   const efforts = (APP.effortLog[exId] || []).slice(-3);
   const avgEffort = efforts.length ? efforts.reduce((a,b)=>a+b,0)/efforts.length : 2;
-  // Find current progression level
-  let prog = ex.progressions[0];
-  for (const p of ex.progressions) {
-    if (sessions >= p.sessions) prog = p;
-  }
-  // If consistently easy, suggest jumping ahead
-  const nextProg = ex.progressions.find(p => p.sessions > sessions);
-  const shouldSuggestNext = avgEffort >= 2.8 && nextProg;
+  let prog = progs[0];
+  for (const p of progs) { if (sessions >= p.sessions) prog = p; }
+  const nextProg = progs.find(p => p.sessions > sessions);
+  const shouldSuggestNext = avgEffort >= 2.8 && !!nextProg;
   return { ...ex, currentProg: prog, nextProg, sessions, avgEffort, shouldSuggestNext };
 }
 
 function getWorkoutExercises(workoutId) {
-  const w = WORKOUTS[workoutId];
-  if (!w) return [];
-  return w.exerciseIds.map(id => getExProgression(id)).filter(Boolean);
+  const overrides = APP._sessionOverrides && APP._sessionOverrides[workoutId];
+  const ids = overrides || WORKOUTS[workoutId]?.exerciseIds || [];
+  return ids.map(id => getExProgression(id)).filter(Boolean);
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -1219,6 +1654,7 @@ function startWorkout(workoutId) {
   APP.activeExIdx = 0;
   APP.completedSets = 0;
   APP.showRightCue = false;
+  APP._previewIdx = null;
   APP.circuitRound = 1;
   APP.workoutStartTime = Date.now();
   renderActiveWorkout();
@@ -1227,38 +1663,70 @@ function startWorkout(workoutId) {
 function renderActiveWorkout() {
   const w = WORKOUTS[APP.activeWorkout];
   const exercises = getWorkoutExercises(APP.activeWorkout);
-  const ex = exercises[APP.activeExIdx];
-  if (!ex) { finishWorkout(); return; }
+
+  // Support browse-ahead: APP._previewIdx = index being previewed (null = active)
+  const previewIdx = APP._previewIdx;
+  const isPreview = previewIdx !== null && previewIdx !== undefined && previewIdx !== APP.activeExIdx;
+  const displayIdx = isPreview ? previewIdx : APP.activeExIdx;
+  const ex = exercises[displayIdx];
+  if (!ex && !isPreview) { finishWorkout(); return; }
+  if (!ex) { APP._previewIdx = null; renderActiveWorkout(); return; }
 
   const prog = ex.currentProg;
   const isCircuit = w.circuits;
+  const setCount = typeof ex.sets === 'number' ? ex.sets : 1;
 
-  const setCount = ex.sets || 1;
-  const dots = Array.from({length:setCount}).map((_,i) =>
-    `<div class="set-dot ${i < APP.completedSets ? 'done' : i === APP.completedSets ? 'current' : ''}"></div>`
-  ).join('');
+  // Exercise strip — tappable for browse-ahead
+  const exPips = exercises.map((e,i) => {
+    const isDone = i < APP.activeExIdx;
+    const isActive = i === APP.activeExIdx;
+    const isPrev = i === displayIdx && isPreview;
+    let cls = isDone ? 'done' : isActive ? 'active' : '';
+    if (isPrev) cls = 'active';
+    return `<div class="ex-pip ${cls}" onclick="browseExercise(${i})" style="cursor:pointer">${isDone?'✓ ':''}${e.name.split(' ').slice(0,2).join(' ')}</div>`;
+  }).join('');
 
-  const exPips = exercises.map((e,i) =>
-    `<div class="ex-pip ${i===APP.activeExIdx?'active':i<APP.activeExIdx?'done':''}">${i<APP.activeExIdx?'✓ ':''}${e.name.split(' ').slice(0,2).join(' ')}</div>`
+  // Numbered cue card
+  const cuesList = (ex.cues||[]).map((c,i) =>
+    `<div style="display:flex;gap:10px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04);font-size:12px;line-height:1.6">
+      <span style="color:${w.color};font-weight:600;flex-shrink:0;width:16px">${i+1}</span>
+      <span style="color:var(--text2)">${c}</span>
+    </div>`
   ).join('');
 
   const rightCueSection = ex.rightCue ? `
     <button class="right-cue-btn" onclick="toggleRightCue()">⚡ Right-side cue ${APP.showRightCue?'▲':'▼'}</button>
     ${APP.showRightCue ? `<div class="right-cue">${ex.rightCue}</div>` : ''}` : '';
 
-  const progressNote = ex.shouldSuggestNext && ex.nextProg ? `
+  const progressNote = (!isPreview && ex.shouldSuggestNext && ex.nextProg) ? `
     <div class="alert-banner alert-gold" style="margin:8px 0">
-      💪 You've logged ${ex.sessions} sessions — ready to progress to ${ex.nextProg.repsLabel}. ${ex.nextProg.tempoNote}
+      💪 ${ex.sessions} sessions logged — ready to progress: ${ex.nextProg.repsLabel}${ex.nextProg.tempoNote?' · '+ex.nextProg.tempoNote:''}
     </div>` : '';
 
-  const subBtn = `<button class="btn-small" onclick="showSubModal('${ex.id}')" style="margin-top:8px">🔄 Can't do this today</button>`;
+  // Set dots (only show for active exercise, not preview)
+  const dotsHTML = !isPreview ? `
+    <div class="set-dots">${Array.from({length:setCount}).map((_,i) =>
+      `<div class="set-dot ${i<APP.completedSets?'done':i===APP.completedSets?'current':''}"></div>`
+    ).join('')}</div>
+    <div style="text-align:center;font-size:12px;color:var(--text3);margin-bottom:14px">Set ${APP.completedSets+1} of ${setCount}</div>` : `
+    <div style="text-align:center;font-size:11px;color:var(--text3);margin-bottom:14px;padding:8px;background:var(--bg3);border-radius:8px">
+      Preview — tap the exercise strip to return to current
+    </div>`;
+
+  const actionBtn = isPreview
+    ? `<button class="btn-primary" onclick="browseExercise(${APP.activeExIdx})" style="background:var(--bg3);color:var(--text2);border:1px solid var(--border)">← Back to Current Exercise</button>`
+    : `<button class="btn-primary" onclick="completeSet()">${APP.completedSets+1 >= setCount ? 'Finish Exercise ✓' : 'Set Complete →'}</button>`;
+
+  const subBtn = !isPreview
+    ? `<button class="btn-small" onclick="showSubModal('${ex.id}')" style="margin-top:8px">🔄 Can't do this today</button>`
+    : '';
 
   document.getElementById('screen').innerHTML = `
     <div style="padding:52px 16px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;position:sticky;top:0;background:var(--bg);z-index:10">
       <button onclick="exitWorkout()" style="background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:0">←</button>
       <div style="flex:1;min-width:0">
         <div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:${w.color}">${w.label}${isCircuit?' — Round '+APP.circuitRound+'/'+w.rounds:''}</div>
-        <div style="font-size:10px;color:var(--text3)">${APP.activeExIdx+1} / ${exercises.length} exercises</div>
+        <div style="font-size:10px;color:var(--text3)">${isPreview?'Previewing: ':''}${APP.activeExIdx+1} / ${exercises.length} exercises</div>
       </div>
     </div>
     <div class="ex-strip">${exPips}</div>
@@ -1266,27 +1734,32 @@ function renderActiveWorkout() {
 
     <div style="padding:14px 16px">
       <div style="font-family:'Cormorant Garamond',serif;font-size:22px;margin-bottom:2px">${ex.name}</div>
-      <div style="font-size:11px;color:var(--text3);margin-bottom:12px">${setCount} set${setCount>1?'s':''} · ${prog.repsLabel} reps · ${ex.rest}s rest</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:4px">${setCount} set${setCount>1?'s':''} · ${prog.repsLabel} · ${ex.rest}s rest</div>
+      <div style="font-size:10px;color:${w.color};opacity:0.8;margin-bottom:12px;letter-spacing:0.2px">${ex.tempo}${prog.tempoNote?' · '+prog.tempoNote:''}</div>
 
-      <div id="fig-container" style="margin-bottom:10px">${figureHTML(ex.fig, 0, w.color)}</div>
+      <div id="ex-img-container" style="margin-bottom:12px;min-height:40px;display:flex;align-items:center;justify-content:center">
+        <div style="font-size:11px;color:var(--text3)" class="pulse">Loading image…</div>
+      </div>
 
-      <div style="font-size:10px;color:${w.color};opacity:0.8;text-align:center;margin-bottom:12px;letter-spacing:0.3px">${ex.tempo}${prog.tempoNote?' · '+prog.tempoNote:''}</div>
+      <div style="font-size:11px;color:var(--text2);background:var(--bg3);border-radius:8px;padding:8px 12px;margin-bottom:10px;line-height:1.6">${ex.primary}</div>
 
-      <div style="background:var(--bg3);border-radius:10px;padding:10px 13px;font-size:12px;line-height:1.7;color:var(--text2);margin-bottom:8px">${ex.primary}<br/><span style="color:var(--text)">${ex.cue}</span></div>
+      <div style="margin-bottom:10px">${cuesList}</div>
 
       ${rightCueSection}
       ${progressNote}
-
-      <div class="set-dots">${dots}</div>
-      <div style="text-align:center;font-size:12px;color:var(--text3);margin-bottom:14px">Set ${APP.completedSets+1} of ${setCount}</div>
-
-      <button class="btn-primary" onclick="completeSet()" id="set-btn">
-        ${APP.completedSets+1 >= setCount ? 'Finish Exercise ✓' : 'Set Complete →'}
-      </button>
+      ${dotsHTML}
+      ${actionBtn}
       ${subBtn}
     </div>`;
 
-  startFigAnim('fig-container', ex.fig, w.color);
+  // Load wger image after render
+  const fallback = `<div style="font-size:11px;color:var(--text3);padding:8px;text-align:center">No image available</div>`;
+  renderExerciseImage('ex-img-container', ex.wger || ex.name, fallback);
+}
+
+function browseExercise(idx) {
+  APP._previewIdx = (idx === APP.activeExIdx) ? null : idx;
+  renderActiveWorkout();
 }
 
 function toggleRightCue() {
@@ -1864,6 +2337,7 @@ window.addEventListener('DOMContentLoaded', init);
 // Expose globals needed by inline handlers
 Object.assign(window, {
   setTab, renderTrain, renderTrack, renderProgress, renderHistory, selectProgressMetric,
+  browseExercise,
   renderSettings, startWorkout, exitWorkout, completeSet, skipRest,
   logEffort, showSubModal, showSubs, swapExercise, toggleRightCue,
   handleCSV, handlePDF, toggleBarbell, toggleInjury,
