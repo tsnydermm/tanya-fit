@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Tanya Fit">
+<meta name="theme-color" content="#0a0c12">
+<title>Tanya Fit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Cormorant+Garamond:ital,wght@0,500;1,400&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --bg: #0a0c12;
+  --bg2: #12141c;
+  --bg3: #1a1d28;
+  --border: rgba(255,255,255,0.07);
+  --text: #e8e4d8;
+  --text2: #a89f8c;
+  --text3: #555;
+  --green: #6be8c5;
+  --red: #f97b6b;
+  --gold: #e8c547;
+  --blue: #7ba7f9;
+  --purple: #c39bd3;
+  --tab-h: 64px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 15px; }
+#app { height: 100vh; display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; position: relative; }
+.screen { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding-bottom: calc(var(--tab-h) + var(--safe-bottom) + 12px); }
+.screen-header { padding: 52px 20px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 10; }
+.screen-header h1 { font-family: 'Cormorant Garamond', serif; font-size: 26px; font-weight: 500; letter-spacing: -0.3px; }
+.screen-header .sub { font-size: 10px; color: var(--text3); letter-spacing: 0.7px; text-transform: uppercase; margin-top: 3px; }
+
+/* Tab bar */
+.tabbar { height: calc(var(--tab-h) + var(--safe-bottom)); padding-bottom: var(--safe-bottom); background: var(--bg2); border-top: 1px solid var(--border); display: flex; position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 430px; z-index: 100; }
+.tab-btn { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: none; border: none; cursor: pointer; color: var(--text3); transition: color .15s; padding: 0; }
+.tab-btn.active { color: var(--gold); }
+.tab-btn .tab-icon { font-size: 20px; line-height: 1; }
+.tab-btn .tab-label { font-size: 9px; letter-spacing: 0.5px; text-transform: uppercase; }
+
+/* Cards */
+.card { background: var(--bg2); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin: 0 16px 12px; }
+.card-sm { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+.section-label { font-size: 10px; color: var(--text3); letter-spacing: 0.7px; text-transform: uppercase; padding: 12px 20px 6px; }
+
+/* Buttons */
+.btn-primary { width: 100%; padding: 15px; border-radius: 12px; background: var(--green); border: none; color: #0a0c12; font-size: 15px; font-weight: 600; cursor: pointer; font-family: 'DM Sans', sans-serif; letter-spacing: 0.2px; transition: opacity .1s; }
+.btn-primary:active { opacity: 0.8; }
+.btn-secondary { width: 100%; padding: 12px; border-radius: 10px; background: transparent; border: 1px solid var(--border); color: var(--text2); font-size: 13px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: border-color .15s; }
+.btn-secondary:active { border-color: var(--gold); }
+.btn-small { padding: 6px 14px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--text2); font-size: 11px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all .12s; }
+.btn-small.active { border-color: var(--gold); color: var(--gold); background: rgba(232,197,71,0.08); }
+.btn-danger { padding: 6px 14px; border-radius: 20px; border: 1px solid rgba(249,123,107,0.3); background: transparent; color: var(--red); font-size: 11px; cursor: pointer; font-family: 'DM Sans', sans-serif; }
+
+/* Chips / pills */
+.chip { display: inline-block; padding: 3px 9px; border-radius: 20px; font-size: 10px; border: 1px solid var(--border); color: var(--text3); background: transparent; cursor: pointer; transition: all .12s; }
+.chip.active { border-color: var(--green); color: var(--green); background: rgba(107,232,197,0.08); }
+
+/* Progress bar */
+.progress-bar { height: 3px; background: var(--border); border-radius: 2px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 2px; transition: width .4s ease; }
+
+/* Stat grid */
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.stat-box { background: var(--bg3); border-radius: 10px; padding: 10px 8px; text-align: center; border: 1px solid var(--border); }
+.stat-box .val { font-size: 18px; font-weight: 600; line-height: 1.1; }
+.stat-box .lbl { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 3px; }
+
+/* Toggle */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.toggle-row:last-child { border-bottom: none; }
+.toggle { width: 42px; height: 24px; background: var(--bg3); border-radius: 12px; border: 1px solid var(--border); position: relative; cursor: pointer; transition: background .2s; }
+.toggle.on { background: var(--green); }
+.toggle-thumb { width: 18px; height: 18px; border-radius: 50%; background: white; position: absolute; top: 2px; left: 2px; transition: left .2s; }
+.toggle.on .toggle-thumb { left: 20px; }
+
+/* Modal overlay */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; display: flex; align-items: flex-end; justify-content: center; }
+.modal-sheet { background: var(--bg2); border-radius: 20px 20px 0 0; padding: 20px 20px calc(20px + var(--safe-bottom)); width: 100%; max-width: 430px; max-height: 85vh; overflow-y: auto; }
+.modal-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 0 auto 16px; }
+
+/* Alert banner */
+.alert-banner { margin: 0 16px 10px; padding: 10px 14px; border-radius: 10px; font-size: 12px; line-height: 1.6; }
+.alert-green { background: rgba(107,232,197,0.07); border: 1px solid rgba(107,232,197,0.2); color: var(--green); }
+.alert-gold { background: rgba(232,197,71,0.07); border: 1px solid rgba(232,197,71,0.2); color: var(--gold); }
+.alert-red { background: rgba(249,123,107,0.07); border: 1px solid rgba(249,123,107,0.2); color: var(--red); }
+
+/* Exercise card in workout */
+.ex-strip { display: flex; gap: 4px; overflow-x: auto; padding: 8px 16px; scrollbar-width: none; }
+.ex-strip::-webkit-scrollbar { display: none; }
+.ex-pip { flex-shrink: 0; padding: 3px 10px; border-radius: 12px; font-size: 10px; border: 1px solid var(--border); color: var(--text3); white-space: nowrap; }
+.ex-pip.active { border-color: var(--gold); color: var(--gold); background: rgba(232,197,71,0.07); }
+.ex-pip.done { border-color: var(--green); color: var(--green); background: rgba(107,232,197,0.07); }
+
+/* Set dots */
+.set-dots { display: flex; gap: 8px; justify-content: center; margin: 14px 0 8px; }
+.set-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--bg3); border: 1.5px solid var(--border); transition: all .2s; }
+.set-dot.done { background: var(--green); border-color: var(--green); }
+.set-dot.current { border-color: var(--gold); box-shadow: 0 0 0 2px rgba(232,197,71,0.2); }
+
+/* Right-side cue */
+.right-cue { background: rgba(249,123,107,0.06); border: 1px solid rgba(249,123,107,0.2); border-radius: 10px; padding: 10px 13px; font-size: 12px; line-height: 1.6; color: #f9b4a0; margin: 8px 0; }
+.right-cue-btn { width: 100%; padding: 8px 14px; border-radius: 8px; border: 1px solid rgba(249,123,107,0.3); background: transparent; color: var(--red); font-size: 11px; cursor: pointer; font-family: 'DM Sans', sans-serif; text-align: left; display: flex; gap: 8px; align-items: center; }
+
+/* Chart placeholder */
+.chart-area { background: var(--bg3); border-radius: 10px; padding: 12px; margin: 0 0 12px; position: relative; overflow: hidden; }
+
+/* Effort buttons */
+.effort-row { display: flex; gap: 6px; margin: 8px 0; }
+.effort-btn { flex: 1; padding: 8px 4px; border-radius: 8px; border: 1px solid var(--border); background: transparent; color: var(--text3); font-size: 11px; cursor: pointer; font-family: 'DM Sans', sans-serif; text-align: center; transition: all .12s; }
+.effort-btn:hover, .effort-btn.selected { border-color: var(--gold); color: var(--gold); background: rgba(232,197,71,0.07); }
+
+/* Segmental */
+.seg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.seg-box { background: var(--bg3); border-radius: 10px; padding: 10px 12px; border: 1px solid var(--border); }
+.seg-box .seg-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text3); margin-bottom: 6px; }
+.seg-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 11px; margin-bottom: 2px; }
+.seg-val { font-weight: 600; }
+.seg-pct { font-size: 10px; opacity: 0.6; }
+
+/* Mini sparkline canvas */
+.sparkline { display: block; }
+
+/* Upload zone */
+.upload-zone { border: 1.5px dashed var(--border); border-radius: 12px; padding: 24px 16px; text-align: center; cursor: pointer; transition: border-color .15s; margin: 0 0 10px; }
+.upload-zone:hover { border-color: var(--gold); }
+.upload-zone input { display: none; }
+
+/* Week rings */
+.week-rings { display: flex; gap: 8px; }
+.week-ring { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.week-ring svg { display: block; }
+.week-ring .ring-label { font-size: 9px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.4px; }
+.week-ring .ring-label.active { color: var(--text); }
+
+/* Substitution modal */
+.sub-option { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer; transition: border-color .15s; }
+.sub-option:hover { border-color: var(--gold); }
+.sub-option .sub-name { font-size: 14px; font-weight: 500; margin-bottom: 2px; }
+.sub-option .sub-desc { font-size: 11px; color: var(--text3); }
+
+/* Intelligence card */
+.intel-card { background: var(--bg2); border-radius: 14px; border: 1px solid var(--border); padding: 16px; margin: 0 16px 12px; }
+.intel-card .intel-title { font-family: 'Cormorant Garamond', serif; font-size: 18px; margin-bottom: 10px; }
+.intel-item { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; line-height: 1.6; }
+.intel-item:last-child { border-bottom: none; padding-bottom: 0; }
+.intel-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 4px; }
+
+/* Animations */
+@keyframes fadeIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+.fade-in { animation: fadeIn .25s ease forwards; }
+@keyframes pulse { 0%,100% { opacity:1; } 50% { opacity:0.5; } }
+.pulse { animation: pulse 1.5s ease-in-out infinite; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="screen" class="screen"></div>
+  <div class="tabbar" id="tabbar">
+    <button class="tab-btn active" onclick="setTab('train')" id="tab-train">
+      <span class="tab-icon">🏋</span><span class="tab-label">Train</span>
+    </button>
+    <button class="tab-btn" onclick="setTab('track')" id="tab-track">
+      <span class="tab-icon">⚖️</span><span class="tab-label">Track</span>
+    </button>
+    <button class="tab-btn" onclick="setTab('progress')" id="tab-progress">
+      <span class="tab-icon">📈</span><span class="tab-label">Progress</span>
+    </button>
+    <button class="tab-btn" onclick="setTab('history')" id="tab-history">
+      <span class="tab-icon">📅</span><span class="tab-label">History</span>
+    </button>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+// ═══════════════════════════════════════════════════════════════
+// STORAGE
+// ═══════════════════════════════════════════════════════════════
+const S = {
+  get(k, fb=null) { try { const v=localStorage.getItem(k); return v?JSON.parse(v):fb; } catch { return fb; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+
+// App state
+let APP = {
+  tab: 'train',
+  workoutHistory: S.get('wh', []),
+  effortLog: S.get('el', {}),
+  metricsCSV: S.get('mcsv', []),
+  metricsPDF: S.get('mpdf', []),
+  injuryFlags: S.get('inj', []),
+  barbeллAvail: S.get('barbell', false),
+  activeWorkout: null,
+  activeExIdx: 0,
+  completedSets: 0,
+  showRightCue: false,
+  modal: null,
+  circuitRound: 1,
+  totalRounds: 4,
+};
+
+function save() {
+  S.set('wh', APP.workoutHistory);
+  S.set('el', APP.effortLog);
+  S.set('mcsv', APP.metricsCSV);
+  S.set('mpdf', APP.metricsPDF);
+  S.set('inj', APP.injuryFlags);
+  S.set('barbell', APP.barbellAvail);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HARDCODED PDF DATA
+// ═══════════════════════════════════════════════════════════════
+const HARDCODED_PDF = [
+  {date:"2026-01-22",score:77,bodyType:5,ffm:87.96,bodyFatPct:24.5,weight:109.9,skelMuscle:47.84,bodyFatMass:26.24,bmi:20.2,bodyFatRate:23,viscFat:4,bioImp:19.1,obesityDeg:96,subcutFat:17.5,bodyWater:55.4,protein:15.1,bmr:1230,trunkFat:15.28,trunkFatPct:141.75,lArmFat:1.70,lArmFatPct:85.28,rArmFat:1.74,rArmFatPct:86.76,lLegFat:4.59,lLegFatPct:96.13,rLegFat:4.59,rLegFatPct:96.07,trunkMus:35.96,trunkMusPct:101.28,lArmMus:3.81,lArmMusPct:98.66,rArmMus:3.70,rArmMusPct:96.06,lLegMus:13.14,lLegMusPct:105.93,rLegMus:13.14,rLegMusPct:105.96},
+  {date:"2026-01-24",score:77,bodyType:3,ffm:87.96,bodyFatPct:22.3,weight:107.7,skelMuscle:47.84,bodyFatMass:26.24,bmi:19.8,bodyFatRate:23,viscFat:3,bioImp:21.4,obesityDeg:94,subcutFat:16.0,bodyWater:56.9,protein:15.5,bmr:1230,trunkFat:13.49,trunkFatPct:125.27,lArmFat:1.43,lArmFatPct:71.98,rArmFat:1.48,rArmFatPct:74.26,lLegFat:4.12,lLegFatPct:86.61,rLegFat:4.14,rLegFatPct:86.72,trunkMus:36.22,trunkMusPct:103.12,lArmMus:3.90,lArmMusPct:102.22,rArmMus:3.77,rArmMusPct:98.86,lLegMus:13.21,lLegMusPct:107.51,rLegMus:13.21,rLegMusPct:107.58},
+  {date:"2026-01-27",score:77,bodyType:5,ffm:87.96,bodyFatPct:23.1,weight:108.4,skelMuscle:47.84,bodyFatMass:26.24,bmi:19.9,bodyFatRate:23,viscFat:4,bioImp:19.8,obesityDeg:94,subcutFat:16.5,bodyWater:56.3,protein:15.4,bmr:1230,trunkFat:14.46,trunkFatPct:134.18,lArmFat:1.57,lArmFatPct:78.03,rArmFat:1.59,rArmFatPct:80.03,lLegFat:4.30,lLegFatPct:89.88,rLegFat:4.30,rLegFatPct:89.88,trunkMus:36.09,trunkMusPct:102.38,lArmMus:3.84,lArmMusPct:99.81,rArmMus:3.73,rArmMusPct:96.87,lLegMus:13.14,lLegMusPct:106.69,rLegMus:13.14,rLegMusPct:106.73},
+  {date:"2026-01-31",score:77,bodyType:5,ffm:87.96,bodyFatPct:23.0,weight:107.9,skelMuscle:47.84,bodyFatMass:26.24,bmi:19.9,bodyFatRate:23,viscFat:4,bioImp:21.9,obesityDeg:94,subcutFat:16.5,bodyWater:56.5,protein:15.4,bmr:1230,trunkFat:13.96,trunkFatPct:129.47,lArmFat:1.48,lArmFatPct:73.84,rArmFat:1.54,rArmFatPct:77.79,lLegFat:4.23,lLegFatPct:88.79,rLegFat:4.23,rLegFatPct:88.87,trunkMus:36.05,trunkMusPct:102.48,lArmMus:3.90,lArmMusPct:102.07,rArmMus:3.75,rArmMusPct:97.89,lLegMus:13.14,lLegMusPct:106.91,rLegMus:13.14,rLegMusPct:106.97},
+  {date:"2026-02-06",score:76,bodyType:3,ffm:87.96,bodyFatPct:20.8,weight:106.1,skelMuscle:47.84,bodyFatMass:26.24,bmi:19.5,bodyFatRate:23,viscFat:3,bioImp:18.9,obesityDeg:92,subcutFat:14.9,bodyWater:58.1,protein:15.8,bmr:1230,trunkFat:13.10,trunkFatPct:121.54,lArmFat:1.30,lArmFatPct:64.78,rArmFat:1.34,rArmFatPct:67.88,lLegFat:3.88,lLegFatPct:81.47,rLegFat:3.88,rLegFatPct:81.28,trunkMus:36.44,trunkMusPct:104.55,lArmMus:3.92,lArmMusPct:103.33,rArmMus:3.77,rArmMusPct:99.60,lLegMus:13.29,lLegMusPct:109.09,rLegMus:13.29,rLegMusPct:109.07},
+  {date:"2026-02-12",score:75,bodyType:3,ffm:87.96,bodyFatPct:19.4,weight:105.2,skelMuscle:47.84,bodyFatMass:26.24,bmi:19.4,bodyFatRate:23,viscFat:3,bioImp:15.3,obesityDeg:92,subcutFat:13.9,bodyWater:59.0,protein:16.1,bmr:1230,trunkFat:12.72,trunkFatPct:118.13,lArmFat:1.19,lArmFatPct:60.01,rArmFat:1.21,rArmFatPct:61.21,lLegFat:3.66,lLegFatPct:76.90,rLegFat:3.66,rLegFatPct:76.70,trunkMus:36.77,trunkMusPct:105.93,lArmMus:3.88,lArmMusPct:103.09,rArmMus:3.79,rArmMusPct:100.76,lLegMus:13.38,lLegMusPct:110.44,rLegMus:13.38,rLegMusPct:110.42},
+  {date:"2026-02-20",score:75,bodyType:3,ffm:87.96,bodyFatPct:18.9,weight:103.7,skelMuscle:47.84,bodyFatMass:26.24,bmi:19.1,bodyFatRate:23,viscFat:2,bioImp:15.8,obesityDeg:90,subcutFat:13.5,bodyWater:59.4,protein:16.2,bmr:1230,trunkFat:12.19,trunkFatPct:113.07,lArmFat:1.10,lArmFatPct:55.67,rArmFat:1.17,rArmFatPct:58.19,lLegFat:3.57,lLegFatPct:74.84,rLegFat:3.57,rLegFatPct:74.67,trunkMus:36.51,trunkMusPct:105.91,lArmMus:3.88,lArmMusPct:103.50,rArmMus:3.75,rArmMusPct:100.30,lLegMus:13.32,lLegMusPct:110.53,rLegMus:13.32,rLegMusPct:110.52},
+  {date:"2026-02-21",score:77,bodyType:3,ffm:85.54,bodyFatPct:22.1,weight:104.8,skelMuscle:46.52,bodyFatMass:25.57,bmi:19.8,bodyFatRate:23,viscFat:3,bioImp:17.9,obesityDeg:94,subcutFat:15.8,bodyWater:57.1,protein:15.6,bmr:1209,trunkFat:14.13,trunkFatPct:134.69,lArmFat:1.32,lArmFatPct:68.36,rArmFat:1.43,rArmFatPct:73.57,lLegFat:4.10,lLegFatPct:88.12,rLegFat:4.08,rLegFatPct:87.77,trunkMus:35.45,trunkMusPct:103.68,lArmMus:3.81,lArmMusPct:102.94,rArmMus:3.66,rArmMusPct:98.39,lLegMus:12.94,lLegMusPct:108.26,rLegMus:12.92,rLegMusPct:108.18},
+  {date:"2026-02-23",score:77,bodyType:3,ffm:85.54,bodyFatPct:22.5,weight:104.9,skelMuscle:46.52,bodyFatMass:25.57,bmi:19.8,bodyFatRate:23,viscFat:3,bioImp:18.7,obesityDeg:94,subcutFat:16.1,bodyWater:56.8,protein:15.5,bmr:1209,trunkFat:13.96,trunkFatPct:132.94,lArmFat:1.39,lArmFatPct:71.53,rArmFat:1.46,rArmFatPct:75.02,lLegFat:4.12,lLegFatPct:88.69,rLegFat:4.12,rLegFatPct:88.63,trunkMus:35.27,trunkMusPct:103.12,lArmMus:3.75,lArmMusPct:100.56,rArmMus:3.64,rArmMusPct:97.68,lLegMus:12.85,lLegMusPct:107.46,rLegMus:12.85,rLegMusPct:107.48},
+  {date:"2026-02-27",score:76,bodyType:3,ffm:85.54,bodyFatPct:21.5,weight:103.5,skelMuscle:46.52,bodyFatMass:25.57,bmi:19.5,bodyFatRate:23,viscFat:3,bioImp:17.5,obesityDeg:93,subcutFat:15.4,bodyWater:57.5,protein:15.7,bmr:1209,trunkFat:13.23,trunkFatPct:126.15,lArmFat:1.30,lArmFatPct:66.69,rArmFat:1.37,rArmFatPct:70.45,lLegFat:3.95,lLegFatPct:84.77,rLegFat:3.97,rLegFatPct:85.09,trunkMus:35.21,trunkMusPct:103.69,lArmMus:3.75,lArmMusPct:101.38,rArmMus:3.62,rArmMusPct:97.74,lLegMus:12.81,lLegMusPct:108.01,rLegMus:12.83,rLegMusPct:108.17},
+  {date:"2026-03-02",score:76,bodyType:3,ffm:85.54,bodyFatPct:20.6,weight:103.0,skelMuscle:46.52,bodyFatMass:25.57,bmi:19.5,bodyFatRate:23,viscFat:3,bioImp:18.6,obesityDeg:92,subcutFat:14.7,bodyWater:58.2,protein:15.9,bmr:1209,trunkFat:12.57,trunkFatPct:119.83,lArmFat:1.23,lArmFatPct:63.48,rArmFat:1.28,rArmFatPct:66.11,lLegFat:3.75,lLegFatPct:80.75,rLegFat:3.77,rLegFatPct:80.92,trunkMus:35.49,trunkMusPct:104.76,lArmMus:3.77,lArmMusPct:102.17,rArmMus:3.66,rArmMusPct:99.57,lLegMus:12.90,lLegMusPct:108.93,rLegMus:12.92,rLegMusPct:109.04},
+  {date:"2026-03-05",score:75,bodyType:3,ffm:85.54,bodyFatPct:20.3,weight:102.3,skelMuscle:46.52,bodyFatMass:25.57,bmi:19.3,bodyFatRate:23,viscFat:3,bioImp:18.9,obesityDeg:91,subcutFat:14.5,bodyWater:58.4,protein:15.9,bmr:1209,trunkFat:12.32,trunkFatPct:117.40,lArmFat:1.19,lArmFatPct:61.66,rArmFat:1.26,rArmFatPct:64.29,lLegFat:3.68,lLegFatPct:79.13,rLegFat:3.68,rLegFatPct:79.35,trunkMus:35.36,trunkMusPct:104.72,lArmMus:3.73,lArmMusPct:101.83,rArmMus:3.62,rArmMusPct:98.93,lLegMus:12.83,lLegMusPct:108.76,rLegMus:12.85,rLegMusPct:108.89},
+  {date:"2026-03-06",score:75,bodyType:3,ffm:85.54,bodyFatPct:20.3,weight:102.0,skelMuscle:46.52,bodyFatMass:25.57,bmi:19.3,bodyFatRate:23,viscFat:3,bioImp:20.1,obesityDeg:91,subcutFat:14.5,bodyWater:58.4,protein:15.9,bmr:1209,trunkFat:12.10,trunkFatPct:115.41,lArmFat:1.19,lArmFatPct:61.57,rArmFat:1.23,rArmFatPct:63.71,lLegFat:3.66,lLegFatPct:78.64,rLegFat:3.68,rLegFatPct:78.99,trunkMus:35.21,trunkMusPct:104.44,lArmMus:3.70,lArmMusPct:101.50,rArmMus:3.62,rArmMusPct:98.59,lLegMus:12.76,lLegMusPct:108.32,rLegMus:12.79,rLegMusPct:108.48},
+];
+
+function allPDF() {
+  const stored = APP.metricsPDF || [];
+  const dates = new Set(stored.map(r=>r.date));
+  const combined = [...HARDCODED_PDF.filter(r=>!dates.has(r.date)), ...stored];
+  return combined.sort((a,b)=>a.date.localeCompare(b.date));
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+// EXERCISE LIBRARY
+// muscles: legs, glutes, core, back, chest, arms, shoulders
+// equipment: bodyweight, merach, ephesport, glute_band, barbell, bench, band
+// shoulderSafe: push=false for chest press, rotation=false for rotational
+// ═══════════════════════════════════════════════════════════════
+const EXERCISES = {
+  merach_press: {
+    id:'merach_press', name:'Merach Leg Press + Row', fig:'leg_press',
+    muscles:['legs','back'], equipment:['merach'],
+    sets:4, reps:20, rest:90,
+    tempo:'3s press · 1s hold extended · 3s return',
+    primary:'Quads (leg press). Secondary: lats/rhomboids on the row.',
+    cue:'Drive the platform away with your quads — that\'s the primary work. The row is real but secondary. Pause fully extended, controlled return.',
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['rdl_single','squat_barbell','reverse_lunge'],
+    progressions:[
+      {sessions:0, repsLabel:'20', tempoNote:''},
+      {sessions:2, repsLabel:'22', tempoNote:'Add 1s pause at full extension'},
+      {sessions:4, repsLabel:'25', tempoNote:'4s eccentric (slow return)'},
+      {sessions:6, repsLabel:'3×8 heavy', tempoNote:'Switch to 3 heavy sets if barbell available'},
+    ]
+  },
+  rdl_single: {
+    id:'rdl_single', name:'Single-Leg RDL', fig:'single_rdl',
+    muscles:['glutes','legs'], equipment:['bodyweight','glute_band'],
+    sets:3, reps:12, rest:60,
+    tempo:'Controlled hinge · 1s hold · return',
+    primary:'Glutes and hamstrings. Neural retraining — each leg independently.',
+    cue:'Hinge at hip, soft knee on standing leg. Feel the glute and hamstring load — not your lower back. Glute band if helpful.',
+    rightCue:'Start with RIGHT leg. If it feels less stable don\'t compensate — match right\'s capacity.',
+    pushSafe:true, rotSafe:true,
+    subs:['hip_thrust','glute_kickback','rdl_barbell'],
+    progressions:[
+      {sessions:0, repsLabel:'12 each', tempoNote:''},
+      {sessions:2, repsLabel:'14 each', tempoNote:'Add 1s hold at bottom'},
+      {sessions:4, repsLabel:'15 each', tempoNote:'Hold light weight or band resistance'},
+      {sessions:6, repsLabel:'Barbell RDL 3×10', tempoNote:'Upgrade if barbell available'},
+    ]
+  },
+  glute_kickback: {
+    id:'glute_kickback', name:'Glute Band Kickback', fig:'glute_kickback',
+    muscles:['glutes'], equipment:['glute_band'],
+    sets:3, reps:15, rest:45,
+    tempo:'Slow extension · 2s squeeze at top · controlled return',
+    primary:'Glutes — isolated direct stimulus.',
+    cue:'Band under buttocks, face anchor. Extend leg back. Squeeze hard at top — resist the return slowly.',
+    rightCue:'RIGHT side first. Is your right glute firing, or is your lower back compensating? Reduce range if back dominates.',
+    pushSafe:true, rotSafe:true,
+    subs:['hip_thrust','rdl_single'],
+    progressions:[
+      {sessions:0, repsLabel:'15 each', tempoNote:''},
+      {sessions:2, repsLabel:'18 each', tempoNote:'3s squeeze at top'},
+      {sessions:4, repsLabel:'20 each', tempoNote:'Pulse 3× at top of each rep'},
+    ]
+  },
+  hip_thrust: {
+    id:'hip_thrust', name:'Hip Thrust (Ephesport)', fig:'hip_thrust',
+    muscles:['glutes'], equipment:['ephesport'],
+    sets:3, reps:15, rest:60,
+    tempo:'Drive hips up · 2s hold · 3s lower',
+    primary:'Glutes at peak contraction. Most direct glute builder available.',
+    cue:'Upper back on Ephesport, drive hips up until body is a straight line. Squeeze hard at top.',
+    rightCue:'Press through RIGHT glute deliberately — does it match left strength?',
+    pushSafe:true, rotSafe:true,
+    subs:['glute_kickback','rdl_single'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:2, repsLabel:'18', tempoNote:'3s hold at top'},
+      {sessions:4, repsLabel:'20', tempoNote:'Single-leg variation 10 each'},
+    ]
+  },
+  dead_bug: {
+    id:'dead_bug', name:'Dead Bug', fig:'dead_bug',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:10, rest:45,
+    tempo:'3s extend · 1s hold · 3s return',
+    primary:'Deep core — transverse abdominis, right-side retraining.',
+    cue:'Press lower back FLAT into floor before every rep. Opposite arm and leg extend simultaneously.',
+    rightCue:'When RIGHT arm extends — pause 1 extra second. Feel right oblique brace before you move.',
+    pushSafe:true, rotSafe:true,
+    subs:['plank','crunch_slow'],
+    progressions:[
+      {sessions:0, repsLabel:'10 each', tempoNote:''},
+      {sessions:2, repsLabel:'12 each', tempoNote:'Hold 2s at full extension'},
+      {sessions:4, repsLabel:'3×12 each', tempoNote:'Add extra set'},
+    ]
+  },
+  crunch_slow: {
+    id:'crunch_slow', name:'Ephesport Crunch — Slow', fig:'crunch',
+    muscles:['core'], equipment:['ephesport'],
+    sets:4, reps:20, rest:60,
+    tempo:'2s up · 2s HOLD · 3s down',
+    primary:'Rectus abdominis + transverse abdominis (deep layer).',
+    cue:'Exhale fully at the top — pull navel toward spine. This fires the transverse. Machine at max angle.',
+    rightCue:'Before each set: hand on right side briefly — feel it activate. Both sides equal on every rep.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','plank'],
+    progressions:[
+      {sessions:0, repsLabel:'20', tempoNote:'2s hold'},
+      {sessions:2, repsLabel:'22', tempoNote:'3s hold at top'},
+      {sessions:4, repsLabel:'4×20', tempoNote:'Add resistance if machine allows'},
+    ]
+  },
+  oblique_right: {
+    id:'oblique_right', name:'Right-Bias Oblique Crunch', fig:'oblique_crunch',
+    muscles:['core'], equipment:['ephesport'],
+    sets:3, reps:15, rest:45,
+    tempo:'Initiate right · 1s hold · 3s lower',
+    primary:'Right oblique targeted — correcting asymmetry from appendectomy + post-pregnancy.',
+    cue:'Slight rightward rotation each rep. Right shoulder toward left hip. Don\'t force range if scar tissue limits.',
+    rightCue:'RIGHT SIDE PRIORITY. If left is dominating, stop completely and reset. Quality beats quantity here.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','plank_side'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:2, repsLabel:'18', tempoNote:'2s hold at peak rotation'},
+      {sessions:4, repsLabel:'20', tempoNote:'Add left-side set at 15 after for balance check'},
+    ]
+  },
+  plank_side: {
+    id:'plank_side', name:'Side Plank — Right Extended', fig:'plank_side',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:'20s R / 15s L', rest:45,
+    tempo:'Isometric hold',
+    primary:'Obliques — right-biased loading.',
+    cue:'Forearm on floor, body straight line, stack or stagger feet. Breathe steadily.',
+    rightCue:'RIGHT side always 5s longer than left — every set. Right oblique needs the extra load.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','oblique_right'],
+    progressions:[
+      {sessions:0, repsLabel:'20s R / 15s L', tempoNote:''},
+      {sessions:2, repsLabel:'25s R / 20s L', tempoNote:''},
+      {sessions:4, repsLabel:'30s R / 25s L', tempoNote:'Hip dips: lower hip to floor and return'},
+    ]
+  },
+  plank: {
+    id:'plank', name:'Forearm Plank', fig:'plank',
+    muscles:['core'], equipment:['bodyweight'],
+    sets:3, reps:'30s', rest:45,
+    tempo:'Isometric',
+    primary:'Full core stabilisation.',
+    cue:'Elbows under shoulders, body straight. Don\'t let hips sag or pike. Breathe through it.',
+    rightCue:'Consciously push slightly right — feel right oblique engage more.',
+    pushSafe:true, rotSafe:true,
+    subs:['dead_bug','crunch_slow'],
+    progressions:[
+      {sessions:0, repsLabel:'30s', tempoNote:''},
+      {sessions:2, repsLabel:'40s', tempoNote:''},
+      {sessions:4, repsLabel:'45s + shoulder taps', tempoNote:'Alternate shoulder taps while holding'},
+    ]
+  },
+  band_row: {
+    id:'band_row', name:'Horizontal Band Row', fig:'band_row',
+    muscles:['back','arms'], equipment:['band','ephesport'],
+    sets:3, reps:15, rest:60,
+    tempo:'2s pull · 1s squeeze · 3s release',
+    primary:'Lats, rhomboids, rear delts. Shoulder-safe — arms stay at waist.',
+    cue:'Band or Ephesport arm pull at WAIST height only. Elbows close to body. Stop if shoulder impingement.',
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['merach_press'],
+    progressions:[
+      {sessions:0, repsLabel:'15', tempoNote:''},
+      {sessions:2, repsLabel:'18', tempoNote:'2s hold at full contraction'},
+      {sessions:4, repsLabel:'4×15', tempoNote:'Add fourth set'},
+    ]
+  },
+  incline_pushup: {
+    id:'incline_pushup', name:'Incline Push-Up', fig:'incline_pushup',
+    muscles:['chest','arms'], equipment:['bodyweight','bench'],
+    sets:3, reps:12, rest:60,
+    tempo:'2s lower · 1s hold · press up',
+    primary:'Chest and triceps — reduced shoulder stress vs floor.',
+    cue:'Hands on desk/counter. Body straight. Elbows at ~45° NOT flared. Stop when form breaks.',
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:['band_row','tricep_dip'],
+    progressions:[
+      {sessions:0, repsLabel:'12', tempoNote:''},
+      {sessions:2, repsLabel:'15', tempoNote:'3s lower'},
+      {sessions:4, repsLabel:'3×15', tempoNote:'Lower surface = harder (closer to floor)'},
+    ]
+  },
+  tricep_dip: {
+    id:'tricep_dip', name:'Tricep Dip (chair/bench)', fig:'tricep_dip',
+    muscles:['arms'], equipment:['bodyweight','bench'],
+    sets:3, reps:12, rest:60,
+    tempo:'2s lower · press up strong',
+    primary:'Triceps. Low shoulder stress if hands are neutral and behind you.',
+    cue:'Hands on chair edge behind you, fingers forward. Lower until elbows ~90°. Press up. Keep shoulders DOWN.',
+    rightCue:null, pushSafe:true, rotSafe:false,
+    subs:['band_row'],
+    progressions:[
+      {sessions:0, repsLabel:'12', tempoNote:''},
+      {sessions:2, repsLabel:'15', tempoNote:'Legs more extended = harder'},
+    ]
+  },
+  reverse_lunge: {
+    id:'reverse_lunge', name:'Reverse Lunge', fig:'reverse_lunge',
+    muscles:['legs','glutes'], equipment:['bodyweight'],
+    sets:3, reps:10, rest:60,
+    tempo:'Step back · knee hovers · drive through front heel',
+    primary:'Quads, glutes, balance and neural coordination.',
+    cue:'Step back, lower rear knee toward floor, drive up through front heel. Alternate legs.',
+    rightCue:'Notice: is RIGHT side less stable? Normal — that\'s the asymmetry. Slow right reps.',
+    pushSafe:true, rotSafe:true,
+    subs:['rdl_single','glute_kickback'],
+    progressions:[
+      {sessions:0, repsLabel:'10 each', tempoNote:''},
+      {sessions:2, repsLabel:'12 each', tempoNote:'Hold 1s at bottom'},
+      {sessions:4, repsLabel:'Barbell lunge 3×10', tempoNote:'If barbell available'},
+    ]
+  },
+  squat_barbell: {
+    id:'squat_barbell', name:'Barbell Back Squat', fig:'squat_barbell',
+    muscles:['legs','glutes'], equipment:['barbell','bench'],
+    sets:4, reps:8, rest:120,
+    tempo:'3s lower · 1s hold · drive up',
+    primary:'Quads, glutes, hamstrings — highest hypertrophy stimulus available.',
+    cue:'Bar across upper traps. Feet shoulder-width. Chest up. Drive knees out. Hit parallel.',
+    rightCue:'Watch for left dominance — does your right hip shift? Focus on even drive through both feet.',
+    pushSafe:true, rotSafe:true,
+    subs:['merach_press','reverse_lunge'],
+    progressions:[
+      {sessions:0, repsLabel:'8', tempoNote:'Light — form focus'},
+      {sessions:2, repsLabel:'8', tempoNote:'Add weight if form is solid'},
+      {sessions:4, repsLabel:'5×5', tempoNote:'Strength protocol'},
+    ]
+  },
+  rdl_barbell: {
+    id:'rdl_barbell', name:'Barbell RDL', fig:'rdl_barbell',
+    muscles:['glutes','legs'], equipment:['barbell'],
+    sets:3, reps:10, rest:90,
+    tempo:'3s hinge · 1s hold at bottom · drive hips through',
+    primary:'Glutes and hamstrings — loaded eccentric is the key stimulus.',
+    cue:'Hip hinge — not a squat. Bar stays close to legs. Feel stretch in hamstrings. Drive hips through to stand.',
+    rightCue:'Feel equal loading in both glutes at the top. Left should not feel stronger.',
+    pushSafe:true, rotSafe:true,
+    subs:['rdl_single','hip_thrust'],
+    progressions:[
+      {sessions:0, repsLabel:'10', tempoNote:'Light weight first'},
+      {sessions:2, repsLabel:'10', tempoNote:'Increase load 5-10lbs'},
+      {sessions:4, repsLabel:'4×8', tempoNote:'Add set, heavier'},
+    ]
+  },
+  rotator_band: {
+    id:'rotator_band', name:'Band External Rotation', fig:'band_row',
+    muscles:['shoulders'], equipment:['band'],
+    sets:2, reps:20, rest:30,
+    tempo:'Slow rotation · 1s hold · controlled return',
+    primary:'Rotator cuff rehab/strengthening. Directly addresses shoulder instability.',
+    cue:'Elbow at 90° at your side. Band looped around hands. Rotate outward against resistance. Keep elbow pinned to side.',
+    rightCue:null, pushSafe:true, rotSafe:true,
+    subs:[],
+    progressions:[
+      {sessions:0, repsLabel:'20', tempoNote:'Very light band'},
+      {sessions:4, repsLabel:'25', tempoNote:'Progress to slightly heavier band'},
+    ]
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════
+// WORKOUT PLANS (3-day split)
+// ═══════════════════════════════════════════════════════════════
+const WORKOUTS = {
+  legs: {
+    id:'legs', label:'Legs', emoji:'🦵', color:'#6be8c5',
+    desc:'Leg press · Glute isolation · Neural retraining',
+    exerciseIds:['merach_press','rdl_single','glute_kickback','dead_bug'],
+    circuits:false,
+  },
+  core_arms: {
+    id:'core_arms', label:'Core + Arms', emoji:'💪', color:'#f97b6b',
+    desc:'Ephesport core · Right-side retraining · Shoulder-safe upper body',
+    exerciseIds:['crunch_slow','oblique_right','plank_side','band_row','incline_pushup','rotator_band'],
+    circuits:false,
+  },
+  circuit: {
+    id:'circuit', label:'Circuit', emoji:'⚡', color:'#e8c547',
+    desc:'Full-body metabolic · 3–4 rounds · minimal rest within',
+    exerciseIds:['merach_press','reverse_lunge','dead_bug','incline_pushup'],
+    circuits:true, rounds:4, roundRest:90,
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════
+// INJURY SUBSTITUTION ENGINE
+// ═══════════════════════════════════════════════════════════════
+// injuryFlags: array of strings from ['shoulder_push','shoulder_rot','knee','lower_back','no_equipment']
+function getSubstitutions(exerciseId, reason) {
+  const ex = EXERCISES[exerciseId];
+  if (!ex) return [];
+  let candidates = ex.subs.map(id => EXERCISES[id]).filter(Boolean);
+  if (reason === 'shoulder_push') candidates = candidates.filter(e => e.pushSafe);
+  if (reason === 'shoulder_rot') candidates = candidates.filter(e => e.rotSafe);
+  if (reason === 'no_barbell') candidates = candidates.filter(e => !e.equipment.includes('barbell'));
+  // Also add muscle-matched alternatives not in subs list
+  const muscleMatch = Object.values(EXERCISES).filter(e =>
+    e.id !== exerciseId &&
+    e.muscles.some(m => ex.muscles.includes(m)) &&
+    (reason !== 'shoulder_push' || e.pushSafe) &&
+    (reason !== 'shoulder_rot' || e.rotSafe) &&
+    (reason !== 'no_barbell' || !e.equipment.includes('barbell')) &&
+    !candidates.find(c => c.id === e.id)
+  ).slice(0, 2);
+  return [...candidates, ...muscleMatch].slice(0, 4);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PROGRESSION ENGINE
+// ═══════════════════════════════════════════════════════════════
+function getExProgression(exId) {
+  const ex = EXERCISES[exId];
+  if (!ex || !ex.progressions) return ex;
+  const sessions = APP.workoutHistory.filter(w => w.exerciseIds && w.exerciseIds.includes(exId)).length;
+  const efforts = (APP.effortLog[exId] || []).slice(-3);
+  const avgEffort = efforts.length ? efforts.reduce((a,b)=>a+b,0)/efforts.length : 2;
+  // Find current progression level
+  let prog = ex.progressions[0];
+  for (const p of ex.progressions) {
+    if (sessions >= p.sessions) prog = p;
+  }
+  // If consistently easy, suggest jumping ahead
+  const nextProg = ex.progressions.find(p => p.sessions > sessions);
+  const shouldSuggestNext = avgEffort >= 2.8 && nextProg;
+  return { ...ex, currentProg: prog, nextProg, sessions, avgEffort, shouldSuggestNext };
+}
+
+function getWorkoutExercises(workoutId) {
+  const w = WORKOUTS[workoutId];
+  if (!w) return [];
+  return w.exerciseIds.map(id => getExProgression(id)).filter(Boolean);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INTELLIGENCE ENGINE
+// ═══════════════════════════════════════════════════════════════
+function getWeeklyIntelligence() {
+  const pdf = allPDF();
+  const last = pdf[pdf.length - 1];
+  const prev = pdf[pdf.length - 4]; // ~2 weeks ago
+  if (!last || !prev) return null;
+
+  const alerts = [];
+  const adjustments = [];
+  const trends = [];
+
+  // Weight loss rate alert
+  const daysBetween = (new Date(last.date) - new Date(prev.date)) / 86400000;
+  const lbsPerWeek = ((prev.weight - last.weight) / daysBetween) * 7;
+  if (lbsPerWeek > 1.5) {
+    alerts.push({type:'red', msg:`Losing ~${lbsPerWeek.toFixed(1)} lbs/week — faster than ideal for muscle preservation. Consider adding 100–150 cal on training days.`});
+  } else if (lbsPerWeek > 0.5) {
+    alerts.push({type:'green', msg:`Weight trending down ${lbsPerWeek.toFixed(1)} lbs/week — healthy rate for fat loss with muscle preservation.`});
+  }
+
+  // Body fat trend
+  const bfDelta = last.bodyFatPct - prev.bodyFatPct;
+  if (bfDelta < -0.5) {
+    trends.push({type:'green', msg:`Body fat down ${Math.abs(bfDelta).toFixed(1)}% — fat loss is continuing. Trunk fat trend also down (${prev.trunkFatPct?.toFixed(0)}% → ${last.trunkFatPct?.toFixed(0)}% ref).`});
+  }
+
+  // Muscle / protein signal
+  const protDelta = last.protein - prev.protein;
+  if (protDelta > 0.1) {
+    trends.push({type:'green', msg:`Protein % trending up (${prev.protein?.toFixed(1)} → ${last.protein?.toFixed(1)}%) — muscle tissue is being preserved or slightly built.`});
+  } else if (protDelta < -0.1) {
+    alerts.push({type:'gold', msg:`Protein % dipped slightly — if losing weight fast, this may signal some muscle loss. Prioritise protein timing around workouts.`});
+  }
+
+  // Body water — hydration proxy
+  if (last.bodyWater < 56) {
+    alerts.push({type:'gold', msg:`Body water ${last.bodyWater}% — slightly low. BIA readings less reliable when under-hydrated. Consistent hydration improves both data quality and performance.`});
+  }
+
+  // Leg muscle trend
+  const legMusDelta = ((last.lLegMusPct + last.rLegMusPct) / 2) - ((prev.lLegMusPct + prev.rLegMusPct) / 2);
+  if (legMusDelta > 0.5) {
+    trends.push({type:'green', msg:`Leg muscle reference improving (${legMusDelta > 0 ? '+' : ''}${legMusDelta.toFixed(1)}%) — training is working.`});
+  }
+
+  // Workout frequency
+  const now = new Date();
+  const weekStart = new Date(now); weekStart.setDate(now.getDate() - now.getDay());
+  const thisWeek = APP.workoutHistory.filter(w => new Date(w.dateISO) >= weekStart);
+  if (thisWeek.length === 0) {
+    adjustments.push({type:'gold', msg:`No sessions logged this week yet. 3× per week is optimal for your goals.`});
+  } else if (thisWeek.length >= 3) {
+    adjustments.push({type:'green', msg:`${thisWeek.length} sessions this week — on track. Ensure at least 1 full rest day before next session.`});
+  }
+
+  // Weight floor warning
+  if (last.weight < 100) {
+    alerts.push({type:'red', msg:`Weight below 100 lbs — at your muscle mass, this is the floor for healthy fat loss. Prioritise maintenance calories and protein now.`});
+  }
+
+  // Visceral fat positive
+  if (last.viscFat <= 3) {
+    trends.push({type:'green', msg:`Visceral fat at ${last.viscFat} — healthy range (target <9). Deep abdominal fat is not an issue.`});
+  }
+
+  // Workout recommendation based on what's been done this week
+  const doneLabels = thisWeek.map(w => w.label);
+  let nextWorkout = null;
+  if (!doneLabels.includes('Legs')) nextWorkout = 'legs';
+  else if (!doneLabels.includes('Core + Arms')) nextWorkout = 'core_arms';
+  else if (!doneLabels.includes('Circuit')) nextWorkout = 'circuit';
+
+  return { alerts, trends, adjustments, last, nextWorkout, lbsPerWeek };
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PARSERS
+// ═══════════════════════════════════════════════════════════════
+function parseCSV(text) {
+  const lines = text.trim().split('\n').slice(1);
+  const byDay = {};
+  for (const line of lines) {
+    const parts = line.split(',');
+    if (parts.length < 4) continue;
+    const metric = parts[1]?.trim(), value = parseFloat(parts[2]);
+    const time = new Date(parts[3]?.trim());
+    if (!metric || isNaN(value) || isNaN(time.getTime())) continue;
+    const day = time.toISOString().slice(0,10);
+    if (!byDay[day]) byDay[day] = { date:day, _ts:time.getTime(), _lt:{} };
+    if (!byDay[day]._lt[metric] || time.getTime() >= byDay[day]._lt[metric]) {
+      byDay[day][metric] = value;
+      byDay[day]._lt[metric] = time.getTime();
+    }
+  }
+  return Object.values(byDay).sort((a,b) => a._ts - b._ts);
+}
+
+async function parsePDFWithClaude(base64) {
+  const prompt = `Extract all body composition data from this Oxiline Scale MD Pro PDF and return ONLY valid JSON with these exact keys (null for missing):
+date (YYYY-MM-DD), score, bodyType, ffm, bodyFatPct, weight, skelMuscle, bodyFatMass, bmi, bodyFatRate, viscFat, bioImp, obesityDeg, subcutFat, bodyWater, protein, bmr,
+trunkFat, trunkFatPct, lArmFat, lArmFatPct, rArmFat, rArmFatPct, lLegFat, lLegFatPct, rLegFat, rLegFatPct,
+trunkMus, trunkMusPct, lArmMus, lArmMusPct, rArmMus, rArmMusPct, lLegMus, lLegMusPct, rLegMus, rLegMusPct.
+Numbers only, no units. Return ONLY the JSON object.`;
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000,
+      messages:[{role:'user', content:[
+        {type:'document', source:{type:'base64', media_type:'application/pdf', data:base64}},
+        {type:'text', text:prompt}
+      ]}]
+    })
+  });
+  const data = await res.json();
+  const txt = data.content?.map(c=>c.text||'').join('').replace(/```json|```/g,'').trim();
+  return JSON.parse(txt);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REGRESSION + MATH
+// ═══════════════════════════════════════════════════════════════
+function linReg(pts) {
+  const n=pts.length; if(n<2) return null;
+  let sx=0,sy=0,sxy=0,sxx=0;
+  for(const [x,y] of pts){sx+=x;sy+=y;sxy+=x*y;sxx+=x*x;}
+  const d=n*sxx-sx*sx; if(!d) return null;
+  const m=(n*sxy-sx*sy)/d, b=(sy-m*sx)/n;
+  return {m, b, predict:x=>m*x+b};
+}
+
+function forecastDate(pts, targetVal) {
+  const r = linReg(pts); if(!r) return null;
+  const x = (targetVal - r.b) / r.m;
+  if (!isFinite(x) || x < pts[pts.length-1][0]) return null;
+  return new Date(x).toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+
+
+// ═══════════════════════════════════════════════════════════════
+// SVG FIGURES
+// ═══════════════════════════════════════════════════════════════
+const FIGS = {
+  leg_press:[
+    `<circle cx="25" cy="40" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="25" y1="48" x2="28" y2="68" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="26" y1="56" x2="12" y2="62" stroke="currentColor" stroke-width="2"/>
+     <line x1="26" y1="56" x2="40" y2="60" stroke="currentColor" stroke-width="2"/>
+     <line x1="28" y1="68" x2="48" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="28" y1="68" x2="34" y2="86" stroke="currentColor" stroke-width="2"/>
+     <line x1="48" y1="72" x2="72" y2="70" stroke="currentColor" stroke-width="2.5"/>
+     <rect x="78" y="55" width="7" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
+     <text x="50" y="100" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">LEGS BENT — READY</text>`,
+    `<circle cx="25" cy="40" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="25" y1="48" x2="28" y2="68" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="26" y1="56" x2="14" y2="50" stroke="currentColor" stroke-width="2"/>
+     <line x1="26" y1="56" x2="38" y2="52" stroke="currentColor" stroke-width="2"/>
+     <line x1="28" y1="68" x2="60" y2="66" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="28" y1="68" x2="30" y2="88" stroke="currentColor" stroke-width="2"/>
+     <line x1="60" y1="66" x2="82" y2="65" stroke="currentColor" stroke-width="2.5"/>
+     <rect x="78" y="55" width="7" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.4"/>
+     <ellipse cx="44" cy="67" rx="10" ry="5" fill="rgba(107,232,197,0.3)" stroke="rgba(107,232,197,0.7)" stroke-width="1"/>
+     <text x="50" y="100" text-anchor="middle" font-size="7.5" fill="#6be8c5" opacity="0.9">DRIVE THROUGH QUADS</text>`
+  ],
+  single_rdl:[
+    `<circle cx="50" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="22" x2="50" y2="52" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="34" x2="34" y2="44" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="34" x2="66" y2="44" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="52" x2="44" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="52" x2="56" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="44" y1="74" x2="42" y2="92" stroke="currentColor" stroke-width="2"/>
+     <line x1="56" y1="74" x2="58" y2="92" stroke="currentColor" stroke-width="2"/>
+     <text x="50" y="105" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">STANDING</text>`,
+    `<circle cx="28" cy="38" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="34" y1="42" x2="64" y2="52" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="42" y1="45" x2="28" y2="38" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="49" x2="68" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="64" y1="52" x2="60" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="60" y1="74" x2="56" y2="92" stroke="currentColor" stroke-width="2"/>
+     <line x1="64" y1="52" x2="82" y2="44" stroke="currentColor" stroke-width="2.5" stroke-dasharray="4 2"/>
+     <line x1="82" y1="44" x2="94" y2="40" stroke="currentColor" stroke-width="2" stroke-dasharray="4 2"/>
+     <ellipse cx="64" cy="52" rx="9" ry="5" fill="rgba(107,232,197,0.3)" stroke="rgba(107,232,197,0.8)" stroke-width="1"/>
+     <text x="50" y="105" text-anchor="middle" font-size="7.5" fill="#6be8c5" opacity="0.9">GLUTE LOADED</text>`
+  ],
+  glute_kickback:[
+    `<circle cx="24" cy="26" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="29" y1="30" x2="54" y2="46" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="34" y1="34" x2="20" y2="48" stroke="currentColor" stroke-width="2"/>
+     <line x1="46" y1="42" x2="58" y2="54" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="46" x2="50" y2="68" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="54" y1="46" x2="62" y2="66" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="68" x2="48" y2="86" stroke="currentColor" stroke-width="2"/>
+     <line x1="62" y1="66" x2="64" y2="84" stroke="currentColor" stroke-width="2"/>
+     <text x="50" y="100" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">NEUTRAL START</text>`,
+    `<circle cx="24" cy="26" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="29" y1="30" x2="54" y2="46" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="34" y1="34" x2="20" y2="48" stroke="currentColor" stroke-width="2"/>
+     <line x1="46" y1="42" x2="58" y2="54" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="46" x2="50" y2="68" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="68" x2="48" y2="86" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="46" x2="74" y2="36" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="74" y1="36" x2="88" y2="28" stroke="currentColor" stroke-width="2"/>
+     <ellipse cx="56" cy="48" rx="8" ry="5" fill="rgba(107,232,197,0.4)" stroke="rgba(107,232,197,0.9)" stroke-width="1.5"/>
+     <text x="50" y="100" text-anchor="middle" font-size="7.5" fill="#6be8c5" opacity="0.9">SQUEEZE AT TOP</text>`
+  ],
+  hip_thrust:[
+    `<circle cx="22" cy="46" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="30" y1="48" x2="70" y2="54" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="40" y1="50" x2="30" y2="38" stroke="currentColor" stroke-width="2"/>
+     <line x1="55" y1="53" x2="64" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="70" y1="54" x2="72" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="70" y1="54" x2="80" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="90" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">START LOW</text>`,
+    `<circle cx="22" cy="30" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="28" y1="34" x2="70" y2="54" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="38" y1="40" x2="24" y2="46" stroke="currentColor" stroke-width="2"/>
+     <line x1="55" y1="48" x2="64" y2="38" stroke="currentColor" stroke-width="2"/>
+     <line x1="70" y1="54" x2="68" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="70" y1="54" x2="80" y2="70" stroke="currentColor" stroke-width="2.5"/>
+     <ellipse cx="50" cy="46" rx="14" ry="6" fill="rgba(107,232,197,0.3)" stroke="rgba(107,232,197,0.7)" stroke-width="1"/>
+     <text x="50" y="90" text-anchor="middle" font-size="7.5" fill="#6be8c5" opacity="0.9">HIPS UP — SQUEEZE</text>`
+  ],
+  dead_bug:[
+    `<circle cx="20" cy="50" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="28" y1="50" x2="74" y2="52" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="44" y1="51" x2="36" y2="36" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="51" x2="62" y2="36" stroke="currentColor" stroke-width="2"/>
+     <line x1="68" y1="52" x2="68" y2="36" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="74" y1="52" x2="78" y2="36" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="74" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">BACK FLAT — ARMS UP</text>`,
+    `<circle cx="20" cy="50" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="28" y1="50" x2="74" y2="52" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="44" y1="51" x2="28" y2="40" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="51" x2="62" y2="36" stroke="currentColor" stroke-width="2"/>
+     <line x1="68" y1="52" x2="58" y2="68" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="58" y1="68" x2="50" y2="82" stroke="currentColor" stroke-width="2"/>
+     <line x1="74" y1="52" x2="78" y2="36" stroke="currentColor" stroke-width="2.5"/>
+     <circle cx="56" cy="70" r="5" fill="rgba(249,123,107,0.4)" stroke="rgba(249,123,107,0.9)" stroke-width="1.5"/>
+     <text x="50" y="96" text-anchor="middle" font-size="7.5" fill="#f97b6b" opacity="0.9">R ARM + L LEG — BRACE RIGHT</text>`
+  ],
+  crunch:[
+    `<circle cx="20" cy="44" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="28" y1="46" x2="70" y2="54" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="38" y1="48" x2="30" y2="36" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="52" x2="62" y2="40" stroke="currentColor" stroke-width="2"/>
+     <line x1="70" y1="54" x2="72" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="70" y1="54" x2="80" y2="70" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="88" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">RECLINED — READY</text>`,
+    `<circle cx="36" cy="34" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="42" y1="38" x2="72" y2="54" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="44" x2="42" y2="32" stroke="currentColor" stroke-width="2"/>
+     <line x1="62" y1="50" x2="70" y2="38" stroke="currentColor" stroke-width="2"/>
+     <line x1="72" y1="54" x2="72" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="72" y1="54" x2="82" y2="70" stroke="currentColor" stroke-width="2.5"/>
+     <ellipse cx="57" cy="46" rx="12" ry="6" fill="rgba(197,232,71,0.2)" stroke="rgba(197,232,71,0.7)" stroke-width="1"/>
+     <text x="50" y="88" text-anchor="middle" font-size="7.5" fill="#c5e847" opacity="0.9">HOLD — EXHALE FULLY</text>`
+  ],
+  oblique_crunch:[
+    `<circle cx="20" cy="44" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="28" y1="46" x2="70" y2="54" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="38" y1="48" x2="30" y2="36" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="52" x2="62" y2="40" stroke="currentColor" stroke-width="2"/>
+     <line x1="70" y1="54" x2="72" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="70" y1="54" x2="80" y2="70" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="88" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">FLAT — READY</text>`,
+    `<circle cx="38" cy="30" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="44" y1="34" x2="72" y2="52" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="52" y1="40" x2="42" y2="30" stroke="currentColor" stroke-width="2"/>
+     <line x1="62" y1="46" x2="74" y2="36" stroke="currentColor" stroke-width="2"/>
+     <line x1="72" y1="52" x2="72" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="72" y1="52" x2="82" y2="70" stroke="currentColor" stroke-width="2.5"/>
+     <ellipse cx="58" cy="42" rx="10" ry="6" fill="rgba(249,123,107,0.35)" stroke="rgba(249,123,107,0.8)" stroke-width="1.5"/>
+     <text x="50" y="88" text-anchor="middle" font-size="7.5" fill="#f97b6b" opacity="0.9">INITIATE FROM RIGHT</text>`
+  ],
+  plank_side:[
+    `<circle cx="18" cy="40" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="24" y1="44" x2="78" y2="60" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="34" y1="47" x2="26" y2="60" stroke="currentColor" stroke-width="2"/>
+     <line x1="78" y1="60" x2="76" y2="78" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="78" y1="60" x2="86" y2="76" stroke="currentColor" stroke-width="2.5"/>
+     <ellipse cx="50" cy="52" rx="16" ry="5" fill="rgba(249,123,107,0.15)" stroke="rgba(249,123,107,0.5)" stroke-width="1"/>
+     <text x="50" y="96" text-anchor="middle" font-size="7.5" fill="#f97b6b" opacity="0.8">HOLD POSITION</text>`,
+    `<circle cx="18" cy="32" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="24" y1="36" x2="78" y2="56" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="34" y1="41" x2="48" y2="26" stroke="currentColor" stroke-width="2"/>
+     <line x1="78" y1="56" x2="76" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="78" y1="56" x2="86" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <ellipse cx="50" cy="46" rx="16" ry="5" fill="rgba(249,123,107,0.35)" stroke="rgba(249,123,107,0.9)" stroke-width="1.5"/>
+     <text x="50" y="96" text-anchor="middle" font-size="7.5" fill="#f97b6b" opacity="0.9">HIP UP — FIRE RIGHT OBLIQUE</text>`
+  ],
+  plank:[
+    `<circle cx="16" cy="30" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="22" y1="34" x2="76" y2="56" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="30" y1="38" x2="22" y2="52" stroke="currentColor" stroke-width="2"/>
+     <line x1="22" y1="52" x2="16" y2="66" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="76" y1="56" x2="76" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="76" y1="56" x2="84" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="90" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">HOLD — BODY STRAIGHT</text>`,
+    `<circle cx="16" cy="30" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="22" y1="34" x2="76" y2="56" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="30" y1="38" x2="22" y2="52" stroke="currentColor" stroke-width="2"/>
+     <line x1="22" y1="52" x2="16" y2="66" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="76" y1="56" x2="76" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="76" y1="56" x2="84" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <ellipse cx="46" cy="44" rx="20" ry="6" fill="rgba(197,232,71,0.18)" stroke="rgba(197,232,71,0.6)" stroke-width="1"/>
+     <text x="50" y="90" text-anchor="middle" font-size="7.5" fill="#c5e847" opacity="0.9">BREATHE — FULL BODY TENSION</text>`
+  ],
+  band_row:[
+    `<circle cx="50" cy="18" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="26" x2="50" y2="56" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="38" x2="18" y2="50" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="38" x2="82" y2="50" stroke="currentColor" stroke-width="2"/>
+     <line x1="18" y1="50" x2="6" y2="50" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/>
+     <line x1="82" y1="50" x2="94" y2="50" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/>
+     <line x1="50" y1="56" x2="40" y2="80" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="56" x2="60" y2="80" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="96" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">ARMS EXTENDED</text>`,
+    `<circle cx="50" cy="18" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="26" x2="50" y2="56" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="38" x2="32" y2="44" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="38" x2="68" y2="44" stroke="currentColor" stroke-width="2"/>
+     <line x1="32" y1="44" x2="24" y2="38" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="68" y1="44" x2="76" y2="38" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="50" y1="56" x2="40" y2="80" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="56" x2="60" y2="80" stroke="currentColor" stroke-width="2.5"/>
+     <ellipse cx="50" cy="38" rx="10" ry="8" fill="rgba(71,197,232,0.2)" stroke="rgba(71,197,232,0.7)" stroke-width="1"/>
+     <text x="50" y="96" text-anchor="middle" font-size="7.5" fill="#47c5e8" opacity="0.9">ELBOWS BACK · SQUEEZE</text>`
+  ],
+  incline_pushup:[
+    `<circle cx="18" cy="28" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="24" y1="32" x2="72" y2="56" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="34" y1="37" x2="22" y2="50" stroke="currentColor" stroke-width="2"/>
+     <line x1="52" y1="46" x2="60" y2="58" stroke="currentColor" stroke-width="2"/>
+     <line x1="22" y1="50" x2="16" y2="64" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="72" y1="56" x2="72" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="72" y1="56" x2="82" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="92" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">LOWER TO SURFACE</text>`,
+    `<circle cx="10" cy="28" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="16" y1="32" x2="72" y2="56" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="28" y1="38" x2="18" y2="52" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="47" x2="58" y2="60" stroke="currentColor" stroke-width="2"/>
+     <line x1="72" y1="56" x2="72" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="72" y1="56" x2="82" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="92" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">PRESS UP — BODY STRAIGHT</text>`
+  ],
+  reverse_lunge:[
+    `<circle cx="50" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="22" x2="50" y2="50" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="34" x2="34" y2="44" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="34" x2="66" y2="44" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="50" x2="38" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="50" x2="68" y2="68" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="38" y1="72" x2="34" y2="90" stroke="currentColor" stroke-width="2"/>
+     <line x1="68" y1="68" x2="80" y2="84" stroke="currentColor" stroke-width="2"/>
+     <text x="50" y="106" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">KNEE TOWARD FLOOR</text>`,
+    `<circle cx="50" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="22" x2="50" y2="52" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="34" x2="34" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="34" x2="66" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="52" x2="44" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="52" x2="56" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="44" y1="74" x2="42" y2="92" stroke="currentColor" stroke-width="2"/>
+     <line x1="56" y1="74" x2="58" y2="92" stroke="currentColor" stroke-width="2"/>
+     <ellipse cx="44" cy="72" rx="8" ry="5" fill="rgba(232,197,71,0.3)" stroke="rgba(232,197,71,0.8)" stroke-width="1"/>
+     <text x="50" y="106" text-anchor="middle" font-size="7.5" fill="#e8c547" opacity="0.9">DRIVE THROUGH FRONT HEEL</text>`
+  ],
+  squat_barbell:[
+    `<circle cx="50" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="34" y1="24" x2="66" y2="24" stroke="currentColor" stroke-width="3" opacity="0.6"/>
+     <line x1="50" y1="24" x2="50" y2="54" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="36" x2="34" y2="46" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="36" x2="66" y2="46" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="54" x2="42" y2="76" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="54" x2="58" y2="76" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="42" y1="76" x2="40" y2="92" stroke="currentColor" stroke-width="2"/>
+     <line x1="58" y1="76" x2="60" y2="92" stroke="currentColor" stroke-width="2"/>
+     <text x="50" y="106" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">BAR ON TRAPS — STAND</text>`,
+    `<circle cx="50" cy="28" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="34" y1="36" x2="66" y2="36" stroke="currentColor" stroke-width="3" opacity="0.6"/>
+     <line x1="50" y1="36" x2="50" y2="58" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="44" x2="30" y2="54" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="44" x2="70" y2="54" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="58" x2="34" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="58" x2="66" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="34" y1="74" x2="30" y2="90" stroke="currentColor" stroke-width="2"/>
+     <line x1="66" y1="74" x2="70" y2="90" stroke="currentColor" stroke-width="2"/>
+     <text x="50" y="106" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">PARALLEL — KNEES OUT</text>`
+  ],
+  rdl_barbell:[
+    `<circle cx="50" cy="14" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="22" x2="50" y2="52" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="30" y1="64" x2="70" y2="64" stroke="currentColor" stroke-width="3" opacity="0.6"/>
+     <line x1="50" y1="34" x2="32" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="34" x2="68" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="52" x2="44" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="52" x2="56" y2="72" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="44" y1="72" x2="42" y2="90" stroke="currentColor" stroke-width="2"/>
+     <line x1="56" y1="72" x2="58" y2="90" stroke="currentColor" stroke-width="2"/>
+     <text x="50" y="104" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">BAR AT HIPS — HINGE</text>`,
+    `<circle cx="28" cy="36" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="34" y1="40" x2="64" y2="52" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="42" y1="44" x2="28" y2="36" stroke="currentColor" stroke-width="2"/>
+     <line x1="54" y1="49" x2="68" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="40" y1="68" x2="80" y2="68" stroke="currentColor" stroke-width="3" opacity="0.6"/>
+     <line x1="64" y1="52" x2="60" y2="74" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="60" y1="74" x2="56" y2="92" stroke="currentColor" stroke-width="2"/>
+     <ellipse cx="64" cy="52" rx="9" ry="5" fill="rgba(107,232,197,0.3)" stroke="rgba(107,232,197,0.8)" stroke-width="1"/>
+     <text x="50" y="104" text-anchor="middle" font-size="7.5" fill="#6be8c5" opacity="0.9">FEEL HAMSTRING STRETCH</text>`
+  ],
+  tricep_dip:[
+    `<circle cx="50" cy="22" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="30" x2="50" y2="58" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="40" x2="30" y2="50" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="40" x2="70" y2="50" stroke="currentColor" stroke-width="2"/>
+     <line x1="30" y1="50" x2="28" y2="66" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="70" y1="50" x2="72" y2="66" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="50" y1="58" x2="42" y2="78" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="58" x2="58" y2="78" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="96" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">ARMS BENT — LOWER</text>`,
+    `<circle cx="50" cy="16" r="8" fill="none" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="24" x2="50" y2="54" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="34" x2="28" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="50" y1="34" x2="72" y2="42" stroke="currentColor" stroke-width="2"/>
+     <line x1="28" y1="42" x2="24" y2="58" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="72" y1="42" x2="76" y2="58" stroke="currentColor" stroke-width="1.5"/>
+     <line x1="50" y1="54" x2="42" y2="76" stroke="currentColor" stroke-width="2.5"/>
+     <line x1="50" y1="54" x2="58" y2="76" stroke="currentColor" stroke-width="2.5"/>
+     <text x="50" y="96" text-anchor="middle" font-size="7.5" fill="currentColor" opacity="0.5">PRESS UP — TRICEPS</text>`
+  ],
+};
+
+function figureHTML(figKey, frame, color) {
+  const fig = FIGS[figKey] || FIGS.band_row;
+  const svg = fig[frame % fig.length];
+  return `<svg viewBox="0 0 100 110" width="140" height="140" style="color:${color||'#e8e4d8'};display:block;margin:0 auto">${svg}</svg>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// SPARKLINE (canvas mini chart)
+// ═══════════════════════════════════════════════════════════════
+function drawSparkline(canvasId, values, color='#6be8c5') {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas || values.length < 2) return;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  const min = Math.min(...values), max = Math.max(...values);
+  const range = max - min || 1;
+  ctx.clearRect(0, 0, w, h);
+  ctx.beginPath();
+  values.forEach((v, i) => {
+    const x = (i / (values.length - 1)) * w;
+    const y = h - ((v - min) / range) * h * 0.8 - h * 0.1;
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ANIMATION TICKER
+// ═══════════════════════════════════════════════════════════════
+let figFrame = 0;
+let figTimer = null;
+function startFigAnim(containerId, figKey, color) {
+  stopFigAnim();
+  figFrame = 0;
+  figTimer = setInterval(() => {
+    figFrame = (figFrame + 1) % 2;
+    const el = document.getElementById(containerId);
+    if (el) el.innerHTML = figureHTML(figKey, figFrame, color);
+    else stopFigAnim();
+  }, 1400);
+}
+function stopFigAnim() {
+  if (figTimer) { clearInterval(figTimer); figTimer = null; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// REST TIMER
+// ═══════════════════════════════════════════════════════════════
+let restTimer = null;
+function startRestTimer(seconds, color, onDone) {
+  stopRestTimer();
+  let t = seconds;
+  const r = 30, circ = 2 * Math.PI * r;
+  function render() {
+    const pct = t / seconds;
+    const dashArr = (circ * pct).toFixed(2);
+    document.getElementById('rest-circle')?.setAttribute('stroke-dasharray', `${dashArr} ${circ}`);
+    document.getElementById('rest-circle')?.setAttribute('stroke', t <= 10 ? '#f97b6b' : color);
+    const num = document.getElementById('rest-num');
+    if (num) { num.textContent = t; num.style.color = t <= 10 ? '#f97b6b' : color; }
+  }
+  render();
+  restTimer = setInterval(() => {
+    t--;
+    if (t <= 0) { stopRestTimer(); onDone(); return; }
+    render();
+  }, 1000);
+}
+function stopRestTimer() {
+  if (restTimer) { clearInterval(restTimer); restTimer = null; }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RENDER ENGINE — TABS
+// ═══════════════════════════════════════════════════════════════
+function setTab(tab) {
+  APP.tab = tab;
+  stopFigAnim(); stopRestTimer();
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  const btn = document.getElementById('tab-' + tab);
+  if (btn) btn.classList.add('active');
+  const screen = document.getElementById('screen');
+  screen.classList.remove('fade-in');
+  void screen.offsetWidth;
+  screen.classList.add('fade-in');
+  const renders = { train: renderTrain, track: renderTrack, progress: renderProgress, history: renderHistory };
+  (renders[tab] || renderTrain)();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TRAIN TAB
+// ═══════════════════════════════════════════════════════════════
+function renderTrain() {
+  if (APP.activeWorkout) { renderActiveWorkout(); return; }
+  const intel = getWeeklyIntelligence();
+  const now = new Date();
+  const weekStart = new Date(now); weekStart.setDate(now.getDate() - now.getDay());
+  const thisWeek = APP.workoutHistory.filter(w => new Date(w.dateISO) >= weekStart);
+
+  const weekRings = Object.values(WORKOUTS).map(w => {
+    const done = thisWeek.some(h => h.workoutId === w.id);
+    const c = done ? w.color : '#333';
+    const pct = done ? 100 : 0;
+    const r = 16, circ = 2*Math.PI*r;
+    const dash = circ * pct / 100;
+    return `<div class="week-ring">
+      <svg width="42" height="42" style="transform:rotate(-90deg)">
+        <circle cx="21" cy="21" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="4"/>
+        <circle cx="21" cy="21" r="${r}" fill="none" stroke="${c}" stroke-width="4"
+          stroke-dasharray="${dash} ${circ}" stroke-linecap="round"/>
+      </svg>
+      <span class="ring-label ${done?'active':''}">${w.emoji}</span>
+    </div>`;
+  }).join('');
+
+  // Alert banner from intelligence
+  let alertBanner = '';
+  if (intel?.alerts?.length) {
+    const a = intel.alerts[0];
+    alertBanner = `<div class="alert-banner alert-${a.type==='red'?'red':a.type==='gold'?'gold':'green'}" style="margin:12px 16px 0">${a.msg}</div>`;
+  }
+
+  const cards = Object.values(WORKOUTS).map(w => {
+    const isNext = intel?.nextWorkout === w.id;
+    return `<button class="card" onclick="startWorkout('${w.id}')" style="text-align:left;cursor:pointer;border-color:${isNext?w.color+'44':''};background:${isNext?w.color+'08':'var(--bg2)'};width:calc(100% - 32px)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:6px">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:20px;color:${w.color}">${w.emoji} ${w.label}</div>
+        ${isNext?'<span style="font-size:9px;color:'+w.color+';background:'+w.color+'18;padding:3px 8px;border-radius:20px;letter-spacing:0.5px">NEXT UP</span>':''}
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:10px">${w.desc}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px">
+        ${w.exerciseIds.map(id => `<span class="chip">${EXERCISES[id]?.name.split(' ').slice(0,3).join(' ')}</span>`).join('')}
+      </div>
+    </button>`;
+  }).join('');
+
+  document.getElementById('screen').innerHTML = `
+    <div class="screen-header">
+      <h1>Train</h1>
+      <div class="sub">4-week program · 3 days / week</div>
+    </div>
+    <div style="padding:14px 16px 8px">
+      <div style="font-size:10px;color:var(--text3);letter-spacing:0.6px;text-transform:uppercase;margin-bottom:10px">THIS WEEK</div>
+      <div class="week-rings">${weekRings}</div>
+    </div>
+    ${alertBanner}
+    <div class="section-label" style="margin-top:8px">SELECT WORKOUT</div>
+    ${cards}
+    <div style="padding:4px 16px 8px">
+      <button class="btn-secondary" onclick="renderSettings()">⚙️ Equipment &amp; Injury Settings</button>
+    </div>`;
+}
+
+function renderSettings() {
+  const inj = APP.injuryFlags || [];
+  const barbell = APP.barbellAvail;
+  document.getElementById('screen').innerHTML = `
+    <div class="screen-header" style="display:flex;align-items:center;gap:14px">
+      <button onclick="renderTrain()" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:0">←</button>
+      <div><h1>Settings</h1><div class="sub">Equipment &amp; injury flags</div></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <div style="font-size:11px;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px">EQUIPMENT AVAILABLE</div>
+      <div class="toggle-row">
+        <div>
+          <div style="font-size:14px">Barbell + Bench</div>
+          <div style="font-size:11px;color:var(--text3);margin-top:2px">Unlocks squats, RDL, barbell lunge</div>
+        </div>
+        <div class="toggle ${barbell?'on':''}" onclick="toggleBarbell(this)"><div class="toggle-thumb"></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div style="font-size:11px;color:var(--text3);letter-spacing:0.5px;text-transform:uppercase;margin-bottom:12px">ACTIVE INJURY FLAGS</div>
+      ${[
+        {id:'shoulder_push', label:'Shoulder — Pushing', sub:'Avoids chest press, overhead'},
+        {id:'shoulder_rot', label:'Shoulder — Rotation', sub:'Avoids rotational movements'},
+        {id:'knee', label:'Knee sensitivity', sub:'Reduces deep knee flexion'},
+        {id:'lower_back', label:'Lower back', sub:'Reduces spinal loading'},
+      ].map(f => `
+        <div class="toggle-row">
+          <div>
+            <div style="font-size:14px">${f.label}</div>
+            <div style="font-size:11px;color:var(--text3);margin-top:2px">${f.sub}</div>
+          </div>
+          <div class="toggle ${inj.includes(f.id)?'on':''}" onclick="toggleInjury('${f.id}',this)"><div class="toggle-thumb"></div></div>
+        </div>`).join('')}
+    </div>`;
+}
+
+function toggleBarbell(el) {
+  APP.barbellAvail = !APP.barbellAvail;
+  el.classList.toggle('on', APP.barbellAvail);
+  el.querySelector('.toggle-thumb').style.left = APP.barbellAvail ? '20px' : '2px';
+  save();
+}
+function toggleInjury(id, el) {
+  const inj = APP.injuryFlags || [];
+  if (inj.includes(id)) APP.injuryFlags = inj.filter(i=>i!==id);
+  else APP.injuryFlags = [...inj, id];
+  el.classList.toggle('on', APP.injuryFlags.includes(id));
+  el.querySelector('.toggle-thumb').style.left = APP.injuryFlags.includes(id) ? '20px' : '2px';
+  save();
+}
+
+function startWorkout(workoutId) {
+  APP.activeWorkout = workoutId;
+  APP.activeExIdx = 0;
+  APP.completedSets = 0;
+  APP.showRightCue = false;
+  APP.circuitRound = 1;
+  APP.workoutStartTime = Date.now();
+  renderActiveWorkout();
+}
+
+function renderActiveWorkout() {
+  const w = WORKOUTS[APP.activeWorkout];
+  const exercises = getWorkoutExercises(APP.activeWorkout);
+  const ex = exercises[APP.activeExIdx];
+  if (!ex) { finishWorkout(); return; }
+
+  const prog = ex.currentProg;
+  const isCircuit = w.circuits;
+
+  const setCount = ex.sets || 1;
+  const dots = Array.from({length:setCount}).map((_,i) =>
+    `<div class="set-dot ${i < APP.completedSets ? 'done' : i === APP.completedSets ? 'current' : ''}"></div>`
+  ).join('');
+
+  const exPips = exercises.map((e,i) =>
+    `<div class="ex-pip ${i===APP.activeExIdx?'active':i<APP.activeExIdx?'done':''}">${i<APP.activeExIdx?'✓ ':''}${e.name.split(' ').slice(0,2).join(' ')}</div>`
+  ).join('');
+
+  const rightCueSection = ex.rightCue ? `
+    <button class="right-cue-btn" onclick="toggleRightCue()">⚡ Right-side cue ${APP.showRightCue?'▲':'▼'}</button>
+    ${APP.showRightCue ? `<div class="right-cue">${ex.rightCue}</div>` : ''}` : '';
+
+  const progressNote = ex.shouldSuggestNext && ex.nextProg ? `
+    <div class="alert-banner alert-gold" style="margin:8px 0">
+      💪 You've logged ${ex.sessions} sessions — ready to progress to ${ex.nextProg.repsLabel}. ${ex.nextProg.tempoNote}
+    </div>` : '';
+
+  const subBtn = `<button class="btn-small" onclick="showSubModal('${ex.id}')" style="margin-top:8px">🔄 Can't do this today</button>`;
+
+  document.getElementById('screen').innerHTML = `
+    <div style="padding:52px 16px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;position:sticky;top:0;background:var(--bg);z-index:10">
+      <button onclick="exitWorkout()" style="background:none;border:none;color:var(--text3);font-size:20px;cursor:pointer;padding:0">←</button>
+      <div style="flex:1;min-width:0">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:18px;color:${w.color}">${w.label}${isCircuit?' — Round '+APP.circuitRound+'/'+w.rounds:''}</div>
+        <div style="font-size:10px;color:var(--text3)">${APP.activeExIdx+1} / ${exercises.length} exercises</div>
+      </div>
+    </div>
+    <div class="ex-strip">${exPips}</div>
+    <div class="progress-bar" style="margin:0 16px"><div class="progress-fill" style="width:${(APP.activeExIdx/exercises.length)*100}%;background:${w.color}"></div></div>
+
+    <div style="padding:14px 16px">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;margin-bottom:2px">${ex.name}</div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:12px">${setCount} set${setCount>1?'s':''} · ${prog.repsLabel} reps · ${ex.rest}s rest</div>
+
+      <div id="fig-container" style="margin-bottom:10px">${figureHTML(ex.fig, 0, w.color)}</div>
+
+      <div style="font-size:10px;color:${w.color};opacity:0.8;text-align:center;margin-bottom:12px;letter-spacing:0.3px">${ex.tempo}${prog.tempoNote?' · '+prog.tempoNote:''}</div>
+
+      <div style="background:var(--bg3);border-radius:10px;padding:10px 13px;font-size:12px;line-height:1.7;color:var(--text2);margin-bottom:8px">${ex.primary}<br/><span style="color:var(--text)">${ex.cue}</span></div>
+
+      ${rightCueSection}
+      ${progressNote}
+
+      <div class="set-dots">${dots}</div>
+      <div style="text-align:center;font-size:12px;color:var(--text3);margin-bottom:14px">Set ${APP.completedSets+1} of ${setCount}</div>
+
+      <button class="btn-primary" onclick="completeSet()" id="set-btn">
+        ${APP.completedSets+1 >= setCount ? 'Finish Exercise ✓' : 'Set Complete →'}
+      </button>
+      ${subBtn}
+    </div>`;
+
+  startFigAnim('fig-container', ex.fig, w.color);
+}
+
+function toggleRightCue() {
+  APP.showRightCue = !APP.showRightCue;
+  renderActiveWorkout();
+}
+
+function completeSet() {
+  const w = WORKOUTS[APP.activeWorkout];
+  const exercises = getWorkoutExercises(APP.activeWorkout);
+  const ex = exercises[APP.activeExIdx];
+  const setCount = ex.sets || 1;
+  APP.completedSets++;
+
+  if (APP.completedSets >= setCount) {
+    // Show effort rating, then advance
+    showEffortModal(ex.id, () => {
+      APP.activeExIdx++;
+      APP.completedSets = 0;
+      APP.showRightCue = false;
+      if (APP.activeExIdx >= exercises.length) {
+        // Circuit: check if more rounds
+        if (w.circuits && APP.circuitRound < w.rounds) {
+          APP.circuitRound++;
+          APP.activeExIdx = 0;
+          showRoundRestScreen();
+        } else {
+          finishWorkout();
+        }
+      } else {
+        renderActiveWorkout();
+      }
+    });
+  } else {
+    // Rest timer between sets
+    if (ex.rest > 0) {
+      showRestScreen(ex.rest, w.color, () => renderActiveWorkout());
+    } else {
+      renderActiveWorkout();
+    }
+  }
+}
+
+function showRestScreen(seconds, color, onDone) {
+  stopFigAnim();
+  const r = 30, circ = 2*Math.PI*r;
+  document.getElementById('screen').innerHTML = `
+    <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;margin-bottom:24px;opacity:0.6">Rest</div>
+      <div style="position:relative;width:90px;height:90px;margin-bottom:16px">
+        <svg width="90" height="90" style="transform:rotate(-90deg)">
+          <circle cx="45" cy="45" r="${r}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="5"/>
+          <circle cx="45" cy="45" r="${r}" id="rest-circle" fill="none" stroke="${color}" stroke-width="5"
+            stroke-dasharray="${circ} ${circ}" stroke-linecap="round" style="transition:stroke-dasharray 0.9s linear"/>
+        </svg>
+        <div id="rest-num" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:600;color:${color}">${seconds}</div>
+      </div>
+      <div style="font-size:10px;opacity:0.35;letter-spacing:0.6px;margin-bottom:24px">SECONDS</div>
+      <button class="btn-small" onclick="skipRest()">Skip →</button>
+    </div>`;
+  APP._restDone = onDone;
+  startRestTimer(seconds, color, onDone);
+}
+
+function skipRest() { stopRestTimer(); if (APP._restDone) APP._restDone(); }
+
+function showRoundRestScreen() {
+  const w = WORKOUTS[APP.activeWorkout];
+  showRestScreen(w.roundRest, w.color, () => renderActiveWorkout());
+}
+
+function showEffortModal(exId, onDone) {
+  APP._effortDone = onDone;
+  APP._effortExId = exId;
+  document.getElementById('screen').innerHTML = `
+    <div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center">
+      <div style="font-family:'Cormorant Garamond',serif;font-size:22px;margin-bottom:8px">How did that feel?</div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:28px">This helps calibrate your progression</div>
+      <div class="effort-row" style="width:100%;max-width:300px">
+        <button class="effort-btn" onclick="logEffort(1)">😓<br/>Hard</button>
+        <button class="effort-btn" onclick="logEffort(2)">💪<br/>Good</button>
+        <button class="effort-btn" onclick="logEffort(3)">😎<br/>Easy</button>
+      </div>
+      <button class="btn-secondary" style="max-width:300px;margin-top:12px" onclick="logEffort(2)">Skip</button>
+    </div>`;
+}
+
+function logEffort(val) {
+  const id = APP._effortExId;
+  if (!APP.effortLog[id]) APP.effortLog[id] = [];
+  APP.effortLog[id].push(val);
+  if (APP.effortLog[id].length > 10) APP.effortLog[id].shift();
+  save();
+  if (APP._effortDone) APP._effortDone();
+}
+
+function showSubModal(exId) {
+  stopFigAnim();
+  const reasons = [
+    {id:'shoulder_push', label:'Shoulder hurts (pushing)'},
+    {id:'shoulder_rot', label:'Shoulder hurts (rotation)'},
+    {id:'knee', label:'Knee pain'},
+    {id:'lower_back', label:'Lower back pain'},
+    {id:'no_equipment', label:'Equipment not available'},
+    {id:'just_variety', label:'Just want variety'},
+  ];
+  document.getElementById('screen').innerHTML = `
+    <div style="padding:52px 16px 16px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+        <button onclick="renderActiveWorkout()" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:0">←</button>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:22px">Why can't you do it?</div>
+      </div>
+      ${reasons.map(r => `<div class="sub-option" onclick="showSubs('${exId}','${r.id}')">
+        <div class="sub-name">${r.label}</div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function showSubs(exId, reason) {
+  const subs = getSubstitutions(exId, reason);
+  const orig = EXERCISES[exId];
+  if (!subs.length) { alert('No substitutions found — check equipment settings.'); return; }
+  document.getElementById('screen').innerHTML = `
+    <div style="padding:52px 16px 16px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:6px">
+        <button onclick="renderActiveWorkout()" style="background:none;border:none;color:var(--text2);font-size:20px;cursor:pointer;padding:0">←</button>
+        <div style="font-family:'Cormorant Garamond',serif;font-size:22px">Substitutions</div>
+      </div>
+      <div style="font-size:12px;color:var(--text3);margin-bottom:18px">Replacing: ${orig?.name} · Same muscles</div>
+      ${subs.map(s => `<div class="sub-option" onclick="swapExercise('${s.id}')">
+        <div class="sub-name">${s.name}</div>
+        <div class="sub-desc">${s.primary}</div>
+      </div>`).join('')}
+    </div>`;
+}
+
+function swapExercise(newExId) {
+  const w = WORKOUTS[APP.activeWorkout];
+  const newEx = EXERCISES[newExId];
+  if (!newEx) return;
+  // Inject substitution into current workout
+  const wCopy = {...WORKOUTS[APP.activeWorkout]};
+  const ids = [...wCopy.exerciseIds];
+  ids[APP.activeExIdx] = newExId;
+  // Temporarily patch for this session only
+  APP._sessionOverrides = APP._sessionOverrides || {};
+  APP._sessionOverrides[APP.activeWorkout] = ids;
+  APP.completedSets = 0;
+  renderActiveWorkout();
+}
+
+function getWorkoutExercises(workoutId) {
+  const w = WORKOUTS[workoutId];
+  if (!w) return [];
+  const ids = (APP._sessionOverrides && APP._sessionOverrides[workoutId]) || w.exerciseIds;
+  return ids.map(id => getExProgression(id)).filter(Boolean);
+}
+
+function exitWorkout() {
+  stopFigAnim(); stopRestTimer();
+  APP.activeWorkout = null;
+  APP._sessionOverrides = null;
+  renderTrain();
+}
+
+function finishWorkout() {
+  stopFigAnim(); stopRestTimer();
+  const w = WORKOUTS[APP.activeWorkout];
+  const duration = Math.round((Date.now() - APP.workoutStartTime) / 60000);
+  const ids = (APP._sessionOverrides && APP._sessionOverrides[APP.activeWorkout]) || w.exerciseIds;
+  const entry = {
+    id: Date.now(),
+    workoutId: w.id, label: w.label, color: w.color,
+    date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+    dateISO: new Date().toISOString().slice(0,10),
+    duration, exerciseIds: ids,
+  };
+  APP.workoutHistory.unshift(entry);
+  APP.activeWorkout = null;
+  APP._sessionOverrides = null;
+  save();
+
+  document.getElementById('screen').innerHTML = `
+    <div style="min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;text-align:center">
+      <div style="font-size:52px;margin-bottom:16px">✓</div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:32px;color:var(--green);margin-bottom:6px">Session Complete</div>
+      <div style="font-size:13px;color:var(--text3);margin-bottom:24px">${w.label} · ${duration} min · ${entry.date}</div>
+      <div style="font-size:13px;line-height:1.8;color:var(--text2);max-width:280px;margin-bottom:36px">
+        Get protein in within 60 minutes — 25–35g minimum for muscle protein synthesis.
+      </div>
+      <button class="btn-primary" style="max-width:300px" onclick="setTab('train')">Back to Home</button>
+      <button class="btn-secondary" style="max-width:300px;margin-top:10px" onclick="setTab('progress')">View Progress</button>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TRACK TAB
+// ═══════════════════════════════════════════════════════════════
+function renderTrack() {
+  const pdf = allPDF();
+  const last = pdf[pdf.length - 1];
+  const csv = APP.metricsCSV || [];
+
+  const segHTML = last ? `
+    <div class="seg-grid">
+      ${[
+        {l:'Left Arm', fat:last.lArmFatPct, mus:last.lArmMusPct},
+        {l:'Right Arm', fat:last.rArmFatPct, mus:last.rArmMusPct},
+        {l:'Trunk', fat:last.trunkFatPct, mus:last.trunkMusPct},
+        {l:'', fat:null, mus:null},
+        {l:'Left Leg', fat:last.lLegFatPct, mus:last.lLegMusPct},
+        {l:'Right Leg', fat:last.rLegFatPct, mus:last.rLegMusPct},
+      ].map(s => !s.l ? '<div></div>' : `
+        <div class="seg-box">
+          <div class="seg-label">${s.l}</div>
+          <div class="seg-row"><span>Fat</span><span class="seg-val" style="color:${s.fat>115?'#f97b6b':s.fat>100?'#e8c547':'#6be8c5'}">${s.fat?.toFixed(0)}%</span></div>
+          <div class="seg-row"><span>Muscle</span><span class="seg-val" style="color:${s.mus>105?'#6be8c5':s.mus>95?'#e8c547':'#f97b6b'}">${s.mus?.toFixed(0)}%</span></div>
+        </div>`).join('')}
+    </div>` : '<div style="color:var(--text3);font-size:13px;text-align:center;padding:20px 0">Upload a PDF to see segmental data</div>';
+
+  const latestStats = last ? `
+    <div class="stat-grid" style="margin-bottom:12px">
+      <div class="stat-box"><div class="val">${last.weight?.toFixed(1)}</div><div class="lbl">Weight lbs</div></div>
+      <div class="stat-box"><div class="val" style="color:#6be8c5">${last.bodyFatPct?.toFixed(1)}%</div><div class="lbl">Body Fat</div></div>
+      <div class="stat-box"><div class="val" style="color:#e8c547">${last.skelMuscle?.toFixed(1)}</div><div class="lbl">Skel. Muscle</div></div>
+      <div class="stat-box"><div class="val">${last.bodyWater?.toFixed(1)}%</div><div class="lbl">Body Water</div></div>
+      <div class="stat-box"><div class="val">${last.viscFat}</div><div class="lbl">Visc. Fat</div></div>
+      <div class="stat-box"><div class="val">${last.bmr}</div><div class="lbl">BMR kcal</div></div>
+    </div>
+    <div style="font-size:10px;color:var(--text3);text-align:right;margin-bottom:12px">${last.date}</div>` : '';
+
+  document.getElementById('screen').innerHTML = `
+    <div class="screen-header"><h1>Track</h1><div class="sub">Scale data · uploads</div></div>
+    <div style="padding:16px">
+      ${latestStats}
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Upload New Data</div>
+
+      <label class="upload-zone" for="csv-upload">
+        <input type="file" id="csv-upload" accept=".csv" onchange="handleCSV(event)">
+        <div style="font-size:24px;margin-bottom:6px">📊</div>
+        <div style="font-size:13px;font-weight:500">Upload CSV</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:3px">From Oxiline app export</div>
+      </label>
+
+      <label class="upload-zone" for="pdf-upload">
+        <input type="file" id="pdf-upload" accept=".pdf" onchange="handlePDF(event)">
+        <div style="font-size:24px;margin-bottom:6px">📄</div>
+        <div style="font-size:13px;font-weight:500">Upload PDF Session</div>
+        <div style="font-size:11px;color:var(--text3);margin-top:3px">Parsed automatically · data saved</div>
+      </label>
+
+      <div id="upload-status"></div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin:14px 0 8px">Segmental Analysis <span style="color:var(--text3);font-weight:400">— Latest Session</span></div>
+      ${segHTML}
+
+      <div style="font-size:11px;color:var(--text3);margin-top:12px;line-height:1.6">
+        <strong style="color:var(--text2)">Note on trunk fat %:</strong> Your elevated trunk reading (${last?.trunkFatPct?.toFixed(0) || '--'}% ref) is consistent with your build — high leg and arm muscle means proportionally more trunk residual in the algorithm. Visible ab definition + visceral fat ${last?.viscFat || '--'} confirms this is measurement artifact, not excess fat.
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:8px">
+        <button class="btn-small" onclick="if(confirm('Clear stored PDF data?')){APP.metricsPDF=[];save();renderTrack();}">Clear uploaded PDFs</button>
+        <button class="btn-small" onclick="if(confirm('Clear CSV data?')){APP.metricsCSV=[];save();renderTrack();}">Clear CSV data</button>
+      </div>
+    </div>`;
+}
+
+async function handleCSV(event) {
+  const file = event.target.files[0]; if (!file) return;
+  showUploadStatus('Reading CSV…', 'gold');
+  try {
+    const text = await file.text();
+    const rows = parseCSV(text);
+    const existing = APP.metricsCSV || [];
+    const dates = new Set(existing.map(r=>r.date));
+    const newRows = rows.filter(r=>!dates.has(r.date));
+    APP.metricsCSV = [...existing, ...newRows].sort((a,b)=>a.date.localeCompare(b.date));
+    save();
+    showUploadStatus(`✓ ${newRows.length} new sessions added (${rows.length} total in file)`, 'green');
+    setTimeout(renderTrack, 1200);
+  } catch(e) {
+    showUploadStatus('Error reading CSV: ' + e.message, 'red');
+  }
+}
+
+async function handlePDF(event) {
+  const file = event.target.files[0]; if (!file) return;
+  showUploadStatus('Parsing PDF with AI… this takes a few seconds', 'gold');
+  try {
+    const base64 = await fileToBase64(file);
+    const parsed = await parsePDFWithClaude(base64);
+    if (!parsed || !parsed.date) throw new Error('Could not parse PDF');
+    const existing = APP.metricsPDF || [];
+    const exists = existing.find(r=>r.date===parsed.date);
+    if (exists) {
+      showUploadStatus(`Session for ${parsed.date} already saved — skipping`, 'gold');
+    } else {
+      APP.metricsPDF = [...existing, parsed].sort((a,b)=>a.date.localeCompare(b.date));
+      save();
+      showUploadStatus(`✓ Session ${parsed.date} saved — ${parsed.weight} lbs · ${parsed.bodyFatPct}% BF`, 'green');
+    }
+    setTimeout(renderTrack, 1800);
+  } catch(e) {
+    showUploadStatus('Error parsing PDF: ' + e.message, 'red');
+  }
+}
+
+function fileToBase64(file) {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result.split(',')[1]);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+function showUploadStatus(msg, type) {
+  const el = document.getElementById('upload-status');
+  if (el) el.innerHTML = `<div class="alert-banner alert-${type}" style="margin:8px 0">${msg}</div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PROGRESS TAB
+// ═══════════════════════════════════════════════════════════════
+function renderProgress() {
+  const pdf = allPDF();
+  const csv = APP.metricsCSV || [];
+
+  // Build sparkline data from PDFs
+  const weights = pdf.map(r=>r.weight);
+  const bfPcts  = pdf.map(r=>r.bodyFatPct);
+  const labels  = pdf.map(r=>r.date.slice(5)); // MM-DD
+
+  const first = pdf[0], last = pdf[pdf.length-1];
+  const delta = (key) => last && first ? (last[key] - first[key]) : null;
+  const pct   = (key) => first && first[key] ? ((delta(key)/first[key])*100) : null;
+  const arrow = (v, invert=false) => {
+    if (v===null) return '';
+    const pos = invert ? v < 0 : v > 0;
+    return `<span style="color:${pos?'#6be8c5':'#f97b6b'}">${v>0?'↑':'↓'} ${Math.abs(v).toFixed(1)}</span>`;
+  };
+
+  // Regression for weight forecast
+  const wPts = pdf.map(r=>[new Date(r.date).getTime(), r.weight]);
+  const wReg = linReg(wPts);
+  const targetDate = '2026-04-03'; // ~4 weeks from now
+  const forecastWeight = wReg ? wReg.predict(new Date(targetDate).getTime()) : null;
+
+  // Trunk fat trend
+  const trunkPcts = pdf.map(r=>r.trunkFatPct);
+
+  // Leg muscle trend
+  const legMus = pdf.map(r=>((r.lLegMusPct||0)+(r.rLegMusPct||0))/2);
+
+  document.getElementById('screen').innerHTML = `
+    <div class="screen-header"><h1>Progress</h1><div class="sub">Trends from ${pdf.length} sessions</div></div>
+    <div style="padding:16px">
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">6-Week Summary</div>
+      <div class="stat-grid" style="margin-bottom:16px">
+        <div class="stat-box">
+          <div class="val" style="font-size:14px">${delta('weight')?.toFixed(1) || '--'}</div>
+          <div style="font-size:9px;color:#6be8c5">lbs total</div>
+          <div class="lbl">Weight Δ</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" style="font-size:14px">${delta('bodyFatPct')?.toFixed(1) || '--'}%</div>
+          <div style="font-size:9px;color:#6be8c5">body fat</div>
+          <div class="lbl">BF% Δ</div>
+        </div>
+        <div class="stat-box">
+          <div class="val" style="font-size:14px;color:#6be8c5">↑${delta('bodyWater')?.toFixed(1) || '--'}%</div>
+          <div style="font-size:9px;color:#6be8c5">body water</div>
+          <div class="lbl">Hydration</div>
+        </div>
+      </div>
+
+      ${forecastWeight ? `<div class="alert-banner alert-gold" style="margin:0 0 14px">
+        📅 At current trend, projected weight by Apr 3: <strong>${forecastWeight.toFixed(1)} lbs</strong>. 
+        ${forecastWeight < 99 ? '⚠️ Below 100 lbs — consider slowing down.' : 'On track.'}
+      </div>` : ''}
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Weight Trend</div>
+      <div class="chart-area" style="height:80px">
+        <canvas id="spark-weight" class="sparkline" width="320" height="64" style="width:100%;height:64px"></canvas>
+      </div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Body Fat %</div>
+      <div class="chart-area" style="height:80px">
+        <canvas id="spark-bf" class="sparkline" width="320" height="64" style="width:100%;height:64px"></canvas>
+      </div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Trunk Fat % Reference</div>
+      <div class="chart-area" style="height:80px">
+        <canvas id="spark-trunk" class="sparkline" width="320" height="64" style="width:100%;height:64px"></canvas>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin:-8px 0 14px">Trend is real and improving. Absolute elevation is measurement artifact — see Track tab note.</div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Leg Muscle % Reference</div>
+      <div class="chart-area" style="height:80px">
+        <canvas id="spark-legmus" class="sparkline" width="320" height="64" style="width:100%;height:64px"></canvas>
+      </div>
+      <div style="font-size:10px;color:var(--text3);margin:-8px 0 14px">Training is working — leg muscle reference trending up.</div>
+
+      <div style="font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:8px">Key Metrics — First vs Latest</div>
+      <div class="card-sm" style="margin-bottom:8px">
+        ${[
+          {label:'Weight', first:first?.weight?.toFixed(1), last:last?.weight?.toFixed(1), unit:'lbs', invert:true},
+          {label:'Body Fat %', first:first?.bodyFatPct?.toFixed(1), last:last?.bodyFatPct?.toFixed(1), unit:'%', invert:true},
+          {label:'Body Water %', first:first?.bodyWater?.toFixed(1), last:last?.bodyWater?.toFixed(1), unit:'%', invert:false},
+          {label:'Protein %', first:first?.protein?.toFixed(1), last:last?.protein?.toFixed(1), unit:'%', invert:false},
+          {label:'Visceral Fat', first:first?.viscFat, last:last?.viscFat, unit:'', invert:true},
+          {label:'BMR', first:first?.bmr, last:last?.bmr, unit:'kcal', invert:false},
+        ].map(m=>`
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+            <span style="color:var(--text2)">${m.label}</span>
+            <span>${m.first||'--'} → <strong>${m.last||'--'}</strong>${m.unit}</span>
+          </div>`).join('')}
+      </div>
+
+      <div style="font-size:10px;color:var(--text3);line-height:1.6;margin-top:8px">
+        <strong style="color:var(--text2)">Body Score note:</strong> Score dropped ${first?.score||'--'} → ${last?.score||'--'} while most metrics improved. Algorithm penalizes deviation from ~114 lb population average — not relevant to your athletic goals. Ignore.
+      </div>
+    </div>`;
+
+  // Draw sparklines after render
+  requestAnimationFrame(() => {
+    drawSparkline('spark-weight', weights, '#6be8c5');
+    drawSparkline('spark-bf', bfPcts, '#f97b6b');
+    drawSparkline('spark-trunk', trunkPcts, '#e8c547');
+    drawSparkline('spark-legmus', legMus, '#7ba7f9');
+  });
+}
+
+// ═══════════════════════════════════════════════════════════════
+// HISTORY TAB
+// ═══════════════════════════════════════════════════════════════
+function renderHistory() {
+  const history = APP.workoutHistory;
+  const intel = getWeeklyIntelligence();
+
+  const counters = Object.values(WORKOUTS).map(w => {
+    const n = history.filter(h=>h.workoutId===w.id).length;
+    return `<div class="stat-box">
+      <div class="val" style="color:${w.color}">${n}</div>
+      <div class="lbl">${w.emoji} ${w.label}</div>
+    </div>`;
+  }).join('');
+
+  // Weekly intelligence section
+  let intelHTML = '';
+  if (intel) {
+    const items = [
+      ...(intel.trends||[]).map(t=>`<div class="intel-item"><div class="intel-dot" style="background:${t.type==='green'?'#6be8c5':'#e8c547'}"></div><div>${t.msg}</div></div>`),
+      ...(intel.adjustments||[]).map(a=>`<div class="intel-item"><div class="intel-dot" style="background:#7ba7f9"></div><div>${a.msg}</div></div>`),
+      ...(intel.alerts||[]).map(a=>`<div class="intel-item"><div class="intel-dot" style="background:${a.type==='red'?'#f97b6b':'#e8c547'}"></div><div>${a.msg}</div></div>`),
+    ];
+    if (items.length) {
+      intelHTML = `<div class="intel-card">
+        <div class="intel-title">Weekly Intelligence</div>
+        ${items.join('')}
+        <div style="font-size:10px;color:var(--text3);margin-top:10px">Based on your last scale session (${intel.last?.date}) + workout history</div>
+      </div>`;
+    }
+  }
+
+  const sessionHTML = history.length ? history.map(h=>`
+    <div class="card-sm" style="margin:0 16px 10px;border-color:${h.color}22;background:${h.color}06">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px">
+        <div style="font-family:'Cormorant Garamond',serif;font-size:16px;color:${h.color}">${h.label}</div>
+        <div style="font-size:11px;color:var(--text3)">${h.duration} min</div>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-bottom:6px">${h.date}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:3px">
+        ${(h.exerciseIds||[]).map(id=>`<span class="chip">${EXERCISES[id]?.name.split(' ').slice(0,3).join(' ')||id}</span>`).join('')}
+      </div>
+    </div>`).join('')
+  : '<div style="text-align:center;color:var(--text3);font-size:13px;padding:40px 20px">No sessions yet — complete a workout to see history here.</div>';
+
+  document.getElementById('screen').innerHTML = `
+    <div class="screen-header"><h1>History</h1><div class="sub">${history.length} sessions logged</div></div>
+    <div style="padding:16px 0">
+      <div style="padding:0 16px"><div class="stat-grid">${counters}</div></div>
+      ${intel ? `<div style="padding:8px 16px;font-size:11px;color:var(--text3)">Losing ~${intel.lbsPerWeek?.toFixed(1)||'--'} lbs/week · ${history.length} total sessions</div>` : ''}
+    </div>
+    ${intelHTML}
+    <div class="section-label">SESSIONS</div>
+    ${sessionHTML}`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════════════
+function init() {
+  setTab('train');
+}
+
+window.addEventListener('DOMContentLoaded', init);
+
+// Expose globals needed by inline handlers
+Object.assign(window, {
+  setTab, renderTrain, renderTrack, renderProgress, renderHistory,
+  renderSettings, startWorkout, exitWorkout, completeSet, skipRest,
+  logEffort, showSubModal, showSubs, swapExercise, toggleRightCue,
+  handleCSV, handlePDF, toggleBarbell, toggleInjury,
+});
+</script>
+</body>
+</html>
